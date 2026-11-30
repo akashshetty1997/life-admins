@@ -83,10 +83,10 @@ function Shell() {
           <button
             type="button"
             onClick={() => setDemoOpen(true)}
-            className="absolute top-1/2 left-0 z-30 flex -translate-y-1/2 items-center gap-1 rounded-r-xl bg-ink/85 px-1.5 py-3 text-[11px] font-bold text-white [writing-mode:vertical-rl] lg:hidden"
+            className="absolute bottom-40 left-0 z-30 grid h-11 w-6 place-items-center rounded-r-lg bg-ink/70 text-white lg:hidden"
             aria-label="Open prototype controls"
           >
-            <SlidersHorizontal size={14} /> Demo
+            <SlidersHorizontal size={14} />
           </button>
           <Sheet open={demoOpen} onClose={() => setDemoOpen(false)}>
             <DemoControls onDone={() => setDemoOpen(false)} />

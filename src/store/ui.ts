@@ -26,8 +26,9 @@ export const useUI = create<UIState>()((set, get) => ({
   toasts: [],
   toast(t) {
     const id = Math.random().toString(36).slice(2);
-    set({ toasts: [...get().toasts.slice(-2), { ...t, id }] });
-    setTimeout(() => get().dismissToast(id), t.action ? 5000 : 3200);
+    // One toast at a time so they never pile up over the screen title.
+    set({ toasts: [{ ...t, id }] });
+    setTimeout(() => get().dismissToast(id), t.action ? 4500 : 2600);
   },
   dismissToast: (id) => set({ toasts: get().toasts.filter((t) => t.id !== id) }),
   banner: null,

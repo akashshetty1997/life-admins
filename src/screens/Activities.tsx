@@ -1,0 +1,146 @@
+import { Check, Plus, Sparkles } from 'lucide-react';
+import { useSearchParams, useNavigate } from 'react-router';
+import { ActivityCard, CoachMark, PersonRow, viaText } from '../components/Activity';
+import { Chip, EmptyState, SectionTitle } from '../components/Basics';
+import { Button } from '../components/Button';
+import { Screen, TopBar } from '../components/Screen';
+import { cx } from '../lib/cx';
+import { addDaysISO, dow, rangeLabel, relativeLabel, shortDate, weekStartOf } from '../lib/dates';
+import { occurrencesInRange } from '../lib/schedule';
+import { openIncomingFor, openOutgoingFor } from '../lib/swaps';
+import { useApp, useMe } from '../store/app';
+
+type View = 'this' | 'next' | 'month';
+const VIEWS: { id: View; label: string }[] = [
+  { id: 'this', label: 'This week' },
+  { id: 'next', label: 'Next week' },
+  { id: 'month', label: 'Month' },
+];
+
+export default function Activities() {
+  const me = useMe()!;
+  const s = useApp();
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const view = (params.get('view') as View) || 'this';
+  const who = params.get('who') || 'all';
+  const setParam = (k: string, v: string) => {
+    const p = new URLSearchParams(params);
+    p.set(k, v);
+    setParams(p, { replace: true });
+  };
+
+  const ws = weekStartOf(s.today);
+  const [from, to] =
+    view === 'this' ? [ws, addDaysISO(ws, 6)] : view === 'next' ? [addDaysISO(ws, 7), addDaysISO(ws, 13)] : [ws, addDaysISO(ws, 27)];
+  const all = occurrencesInRange(s.activities, s.overrides, from, to);
+  const mine = all.filter((o) => o.assignee === me.id);
+  const everyone = who === 'all' ? all : all.filter((o) => o.assignee === who);
+
+  const nameOf = (id: string) => s.users.find((u) => u.id === id)?.name ?? 'Someone';
+  const hintSeen = (s.hintsSeen[me.id] ?? []).includes('swap-button');
+  const firstSwappable = mine.findIndex((o) => !o.done && o.date >= s.today && !openOutgoingFor(s.requests, o.key, s.today));
+  const showHint = !hintSeen && firstSwappable >= 0;
+  const open = (o: (typeof all)[number]) => navigate(`/activity/${o.activity.id}/${o.date}`);
+
+  // Month view groups the "Everyone" list by week.
+  const groups: { label: string | null; items: typeof everyone }[] = [];
+  for (const o of everyone) {
+    const label = view === 'month' ? rangeLabel(weekStartOf(o.date), addDaysISO(weekStartOf(o.date), 6)) : null;
+    const last = groups[groups.length - 1];
+    if (last && last.label === label) last.items.push(o);
+    else groups.push({ label, items: [o] });
+  }
+  const whoLabel = who === 'all' ? 'Everyone' : who === me.id ? 'You' : nameOf(who);
+
+  return (
+    <Screen
+      top={<TopBar title="Activities" backTo="/" />}
+      footer={
+        <Button icon={<Plus size={20} strokeWidth={2.6} />} onClick={() => navigate('/activity/new')}>
+          Add activity
+        </Button>
+      }
+    >
+      <div className="flex gap-2 pt-1" role="tablist" aria-label="Time range">
+        {VIEWS.map((v) => (
+          <Chip key={v.id} selected={view === v.id} onClick={() => setParam('view', v.id)}>
+            {v.label}
+          </Chip>
+        ))}
+      </div>
+
+      <SectionTitle>Yours</SectionTitle>
+      {showHint && (
+        <CoachMark
+          title="Can't make it?"
+          body="Tap Swap on any of your activities to trade it with a roommate, or ask them to cover."
+          onDismiss={() => s.dismissHint('swap-button')}
+        />
+      )}
+      <div className="space-y-3">
+        {mine.length === 0 && (
+          <EmptyState icon={<Sparkles size={28} />} title={`Nothing for you ${view === 'month' ? 'in the next 4 weeks' : view === 'next' ? 'next week' : 'this week'}`} body="Enjoy the break." />
+        )}
+        {mine.map((o, i) => (
+          <ActivityCard
+            key={o.key}
+            occ={o}
+            me={me.id}
+            today={s.today}
+            nameOf={nameOf}
+            outgoing={openOutgoingFor(s.requests, o.key, s.today)}
+            incoming={openIncomingFor(s.requests, o.key, me.id, s.today)}
+            onOpen={() => open(o)}
+            onSwap={() => {
+              if (showHint) s.dismissHint('swap-button');
+              navigate(`/swap/new?give=${encodeURIComponent(o.key)}`);
+            }}
+            highlightSwap={showHint && i === firstSwappable}
+          />
+        ))}
+      </div>
+
+      <SectionTitle>
+        {whoLabel}, {rangeLabel(from, to)}
+      </SectionTitle>
+      <div className="-mx-5 mb-2 flex gap-2 overflow-x-auto px-5 pb-1" aria-label="Filter by roommate">
+        <Chip size="sm" selected={who === 'all'} onClick={() => setParam('who', 'all')}>Everyone</Chip>
+        {s.users.map((u) => (
+          <Chip key={u.id} size="sm" selected={who === u.id} onClick={() => setParam('who', u.id)}>
+            {u.id === me.id ? 'You' : u.name}
+          </Chip>
+        ))}
+      </div>
+
+      {everyone.length === 0 && (
+        <p className="py-6 text-center text-ink-2">{who === 'all' ? 'No activities in this range.' : `${whoLabel === 'You' ? 'You have' : `${whoLabel} has`} nothing in this range.`}</p>
+      )}
+      {groups.map((g, gi) => (
+        <div key={gi}>
+          {g.label && <p className="mt-4 mb-1 text-sm font-bold uppercase tracking-wide text-ink-2">{g.label}</p>}
+          {g.items.map((o) => {
+            const u = s.users.find((x) => x.id === o.assignee);
+            const via = viaText(o, '', nameOf);
+            const rel = relativeLabel(o.date, s.today);
+            return (
+              <PersonRow
+                key={o.key}
+                user={u}
+                title={o.assignee === me.id ? `${u?.name} (you)` : u?.name}
+                subtitle={`${o.activity.name}${via ? `, ${via}` : ''}`}
+                onClick={() => open(o)}
+                right={
+                  <span className={cx('flex items-center gap-1.5', rel === 'Today' && 'font-extrabold text-ink')}>
+                    {o.done && <Check size={16} className="text-primary" strokeWidth={3} aria-label="Done" />}
+                    {rel === 'Today' ? 'Today' : view === 'month' ? shortDate(o.date) : dow(o.date)}
+                  </span>
+                }
+              />
+            );
+          })}
+        </div>
+      ))}
+    </Screen>
+  );
+}

@@ -76,7 +76,7 @@ const AVATAR_COLORS: Record<AvatarColor, string> = {
   lime: 'bg-[#e2f2c6] text-[#38540b]',
 };
 
-const AVATAR_SIZES = { sm: 'size-9 text-sm', md: 'size-12 text-base', lg: 'size-16 text-xl' };
+const AVATAR_SIZES = { xs: 'size-7 text-xs', sm: 'size-9 text-sm', md: 'size-12 text-base', lg: 'size-16 text-xl' };
 
 export function Avatar({
   user,

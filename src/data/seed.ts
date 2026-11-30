@@ -1,7 +1,6 @@
-import type { Activity, User } from '../types';
-
-/** The prototype runs on a fixed "today" so every tester sees the same schedule as the wireframes. */
-export const DEMO_TODAY = '2026-11-17'; // Tuesday
+import { addDaysISO, weekdayOf } from '../lib/dates';
+import { firstOnOrAfter } from '../lib/schedule';
+import type { Activity, ISODate, User } from '../types';
 
 export const DEMO_PASSWORD = 'lifeadmins';
 
@@ -11,55 +10,37 @@ export const seedUsers: User[] = [
   { id: 'skandhan', name: 'Skandhan', email: 'skandhan@apt3b.com', password: DEMO_PASSWORD, color: 'violet' },
 ];
 
-export const seedActivities: Activity[] = [
-  {
-    id: 'sweep',
-    name: 'Sweep kitchen',
-    steps: ['Sweep the floor', 'Wipe the stove top', 'Clear the sink'],
-    frequency: 'weekly',
-    weekday: 2,
-    rotation: ['ratan', 'skandhan', 'akash'],
-    anchor: '2026-11-17',
-    createdBy: 'ratan',
-  },
-  {
-    id: 'bathroom',
-    name: 'Bathroom',
-    steps: ['Scrub the sink and toilet', 'Wipe the mirror', 'Swap out the towels'],
-    frequency: 'weekly',
-    weekday: 3,
-    rotation: ['akash', 'ratan', 'skandhan'],
-    anchor: '2026-11-18',
-    createdBy: 'akash',
-  },
-  {
-    id: 'trash',
-    name: 'Trash',
-    steps: ['Empty every bin', 'Take bags to the curb', 'Put in fresh liners'],
-    frequency: 'weekly',
-    weekday: 4,
-    rotation: ['skandhan', 'akash', 'ratan'],
-    anchor: '2026-11-19',
-    createdBy: 'skandhan',
-  },
-  {
-    id: 'plants',
-    name: 'Water plants',
-    steps: ['Living room plants', 'Balcony herbs'],
-    frequency: 'weekly',
-    weekday: 6,
-    rotation: ['ratan', 'akash', 'skandhan'],
-    anchor: '2026-11-21',
-    createdBy: 'ratan',
-  },
-  {
-    id: 'fridge',
-    name: 'Clean fridge',
-    steps: ['Toss expired food', 'Wipe the shelves'],
-    frequency: 'monthly',
-    weekday: 0,
-    rotation: ['akash', 'skandhan', 'ratan'],
-    anchor: '2026-11-01',
-    createdBy: 'akash',
-  },
-];
+/**
+ * Demo household built around the real current date, so it always matches the wireframe story:
+ * Ratan sweeps the kitchen today, Akash has the bathroom tomorrow, Skandhan has trash the day after.
+ */
+export function seedActivities(today: ISODate): Activity[] {
+  const weekly = (
+    id: string,
+    name: string,
+    steps: string[],
+    offset: number,
+    rotation: string[],
+    createdBy: string,
+  ): Activity => {
+    const anchor = addDaysISO(today, offset);
+    return { id, name, steps, frequency: 'weekly', weekday: weekdayOf(anchor), rotation, anchor, createdBy };
+  };
+
+  return [
+    weekly('sweep', 'Sweep kitchen', ['Sweep the floor', 'Wipe the stove top', 'Clear the sink'], 0, ['ratan', 'skandhan', 'akash'], 'ratan'),
+    weekly('bathroom', 'Bathroom', ['Scrub the sink and toilet', 'Wipe the mirror', 'Swap out the towels'], 1, ['akash', 'ratan', 'skandhan'], 'akash'),
+    weekly('trash', 'Trash', ['Empty every bin', 'Take bags to the curb', 'Put in fresh liners'], 2, ['skandhan', 'akash', 'ratan'], 'skandhan'),
+    weekly('plants', 'Water plants', ['Living room plants', 'Balcony herbs'], 4, ['ratan', 'akash', 'skandhan'], 'ratan'),
+    {
+      id: 'fridge',
+      name: 'Clean fridge',
+      steps: ['Toss expired food', 'Wipe the shelves'],
+      frequency: 'monthly',
+      weekday: 0,
+      rotation: ['akash', 'skandhan', 'ratan'],
+      anchor: firstOnOrAfter('monthly', 0, today),
+      createdBy: 'akash',
+    },
+  ];
+}

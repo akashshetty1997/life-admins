@@ -49,9 +49,9 @@
 }
 
 @layer base {
-  html, body, #root { height: 100%; }
+  html, body, #root { min-height: 100%; }
   body {
-    background: var(--color-canvas);
+    background: var(--color-surface);
     color: var(--color-ink);
     -webkit-font-smoothing: antialiased;
   }

@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { DEMO_TODAY, seedActivities, seedUsers } from '../data/seed';
-import { addDaysISO } from '../lib/dates';
+import { seedActivities, seedUsers } from '../data/seed';
+import { toISO } from '../lib/dates';
 import { findOccurrence, firstOnOrAfter, parseKey, scheduleChanged } from '../lib/schedule';
 import { blockingReason, canRespond, isOpen, openOutgoingFor } from '../lib/swaps';
 import type { Activity, ActivityDraft, AvatarColor, Invite, ISODate, Override, SwapKind, SwapRequest, User } from '../types';
@@ -47,21 +47,23 @@ interface Actions {
   dismissHint(hint: string): void;
   resetHints(): void;
   markBannerShown(noticeId: string): void;
-  shiftDay(n: number): void;
-  resetDay(): void;
+  /** Move `today` forward when the real date changes (tab left open overnight). */
+  syncToday(): void;
   resetDemo(): void;
 }
 
 export type AppState = Data & Actions;
 
-function initialData(): Data {
+const realToday = () => toISO(new Date());
+
+function initialData(today: ISODate): Data {
   return {
     users: seedUsers.map((u) => ({ ...u })),
     householdName: 'Apt 3B',
     invites: [],
     currentUserId: null,
-    today: DEMO_TODAY,
-    activities: seedActivities.map((a) => ({ ...a, steps: [...a.steps], rotation: [...a.rotation] })),
+    today,
+    activities: seedActivities(today),
     overrides: {},
     requests: [],
     // Ratan sees household setup on first login (matches the wireframe flow).
@@ -84,7 +86,7 @@ export const affectedRequestCount = (s: Data, activityId: string) =>
 export const useApp = create<AppState>()(
   persist(
     (set, get) => ({
-      ...initialData(),
+      ...initialData(realToday()),
 
       login(email, password) {
         const e = email.trim().toLowerCase();
@@ -342,15 +344,22 @@ export const useApp = create<AppState>()(
         set({ bannersShown: { ...s.bannersShown, [me]: [...(s.bannersShown[me] ?? []), noticeId] } });
       },
 
-      shiftDay: (n) => set({ today: addDaysISO(get().today, n) }),
-      resetDay: () => set({ today: DEMO_TODAY }),
+      syncToday() {
+        const t = realToday();
+        if (t !== get().today) set({ today: t });
+      },
 
       resetDemo() {
         const cur = get().currentUserId;
-        set({ ...initialData(), currentUserId: seedUsers.some((u) => u.id === cur) ? cur : null });
+        set({ ...initialData(realToday()), currentUserId: seedUsers.some((u) => u.id === cur) ? cur : null });
       },
     }),
-    { name: 'life-admins-v1', version: 1 },
+    {
+      name: 'life-admins-v2',
+      version: 2,
+      // `today` always comes from the real clock, never from storage.
+      partialize: ({ today: _today, ...rest }) => rest,
+    },
   ),
 );
 

@@ -204,7 +204,7 @@ export default function AskSwap() {
       {to && kind === 'swap' && theirs.length > 0 && (
         <>
           <h2 className="mt-5 mb-2 text-sm font-bold">Which of {nameOf(to)}'s do you take?</h2>
-          <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1">
+          <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 md:mx-0 md:flex-wrap md:px-0">
             {theirs.slice(0, 8).map((o) => (
               <button
                 key={o.key}

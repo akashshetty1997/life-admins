@@ -21,7 +21,7 @@ export default function Inbox() {
   const notices = noticesFor(s, me.id);
 
   return (
-    <Screen top={<TopBar title="Notifications" backTo="/" />}>
+    <Screen top={<TopBar title="Notifications" />}>
       {notices.length === 0 && (
         <div className="pt-4">
           <EmptyState icon={<InboxIcon size={30} />} title="You're all caught up" body="Swap requests and replies from your roommates show up here." />

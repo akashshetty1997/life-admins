@@ -2,8 +2,8 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
-// base './' keeps asset paths relative, so the build works on GitHub Pages or any static host.
+// Clean URLs (BrowserRouter); vercel.json sends every path to index.html.
 export default defineConfig({
-  base: './',
+  base: '/',
   plugins: [react(), tailwindcss()],
 });

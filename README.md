@@ -13,7 +13,7 @@ npm run build    # type-check + production build in dist/
 ```
 
 Demo accounts: `ratan@apt3b.com`, `akash@apt3b.com`, `skandhan@apt3b.com`, password `lifeadmins`.
-The demo date is fixed to Tue, Nov 17, 2026 to match the wireframes.
+The demo household is generated around today's date: Ratan sweeps the kitchen today, Akash has the bathroom tomorrow, Skandhan has trash the day after.
 
 ## Where things are
 
@@ -26,7 +26,9 @@ The demo date is fixed to Tue, Nov 17, 2026 to match the wireframes.
 | `src/screens/` | One file per screen |
 | `src/data/seed.ts` | Demo roommates and activities |
 
-Prototype controls (switch roommate, move the date, reset data) are in the side panel on desktop, or the "Demo" tab on narrow screens.
+To test both sides of a swap on one device, use **Switch account** in the account menu (sidebar on desktop, Account tab on phones). The same menu has **Reset demo data**.
+
+Layout: sidebar navigation on tablet/desktop, bottom tab bar on phones.
 
 ## Deploy
 

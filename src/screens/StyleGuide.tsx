@@ -6,7 +6,8 @@ import { Button } from '../components/Button';
 import { TextArea, TextField } from '../components/Field';
 import { ConfirmDialog, Sheet } from '../components/Overlays';
 import { Screen, TopBar } from '../components/Screen';
-import { DEMO_TODAY, seedActivities, seedUsers } from '../data/seed';
+import { seedActivities, seedUsers } from '../data/seed';
+import { useApp } from '../store/app';
 import { buildOccurrence } from '../lib/schedule';
 import { useUI } from '../store/ui';
 import type { SwapRequest } from '../types';
@@ -38,7 +39,8 @@ export default function StyleGuide() {
   const [sheet, setSheet] = useState(false);
   const [chip, setChip] = useState('weekly');
   const [checked, setChecked] = useState(true);
-  const occ = buildOccurrence(seedActivities[0], DEMO_TODAY, 0, {});
+  const today = useApp((s) => s.today);
+  const occ = buildOccurrence(seedActivities(today)[0], today, 0, {});
   const fakeReq = { to: 'skandhan', from: 'akash' } as SwapRequest;
   const nameOf = (id: string) => seedUsers.find((u) => u.id === id)?.name ?? id;
 
@@ -112,8 +114,8 @@ export default function StyleGuide() {
       </Block>
 
       <Block title="Activity card" note="Swap action sits on every card (usability feedback #2).">
-        <ActivityCard occ={occ} me="ratan" today={DEMO_TODAY} nameOf={nameOf} onOpen={() => {}} onSwap={() => toast({ message: 'Swap tapped' })} />
-        <ActivityCard occ={occ} me="ratan" today={DEMO_TODAY} nameOf={nameOf} outgoing={fakeReq} onOpen={() => {}} />
+        <ActivityCard occ={occ} me="ratan" today={today} nameOf={nameOf} onOpen={() => {}} onSwap={() => toast({ message: 'Swap tapped' })} />
+        <ActivityCard occ={occ} me="ratan" today={today} nameOf={nameOf} outgoing={fakeReq} onOpen={() => {}} />
         <CoachMark title="Can't make it?" body="Tap Swap on any of your activities to trade it." onDismiss={() => {}} />
       </Block>
 

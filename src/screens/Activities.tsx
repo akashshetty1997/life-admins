@@ -55,7 +55,21 @@ export default function Activities() {
 
   return (
     <Screen
-      top={<TopBar title="Activities" backTo="/" />}
+      width="wide"
+      top={
+        <TopBar
+          title="Activities"
+          right={
+            <span className="hidden md:inline-flex">
+              <Button size="md" icon={<Plus size={18} strokeWidth={2.6} />} onClick={() => navigate('/activity/new')}>
+                Add activity
+              </Button>
+            </span>
+          }
+        />
+      }
+      // One Add button only: pinned at the bottom on phones, in the header on larger screens.
+      footerClassName="md:hidden"
       footer={
         <Button icon={<Plus size={20} strokeWidth={2.6} />} onClick={() => navigate('/activity/new')}>
           Add activity
@@ -70,6 +84,8 @@ export default function Activities() {
         ))}
       </div>
 
+      <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-10">
+      <section>
       <SectionTitle>Yours</SectionTitle>
       {showHint && (
         <CoachMark
@@ -101,10 +117,13 @@ export default function Activities() {
         ))}
       </div>
 
+      </section>
+
+      <section>
       <SectionTitle>
         {whoLabel}, {rangeLabel(from, to)}
       </SectionTitle>
-      <div className="-mx-5 mb-2 flex gap-2 overflow-x-auto px-5 pb-1" aria-label="Filter by roommate">
+      <div className="-mx-5 mb-2 flex gap-2 overflow-x-auto px-5 pb-1 md:mx-0 md:flex-wrap md:px-0" aria-label="Filter by roommate">
         <Chip size="sm" selected={who === 'all'} onClick={() => setParam('who', 'all')}>Everyone</Chip>
         {s.users.map((u) => (
           <Chip key={u.id} size="sm" selected={who === u.id} onClick={() => setParam('who', u.id)}>
@@ -141,6 +160,8 @@ export default function Activities() {
           })}
         </div>
       ))}
+      </section>
+      </div>
     </Screen>
   );
 }

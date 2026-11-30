@@ -1,5 +1,5 @@
 import { Check, CircleAlert, House, Plus, Trash2, X } from 'lucide-react';
-import { createContext, useContext, useEffect, useId, type ReactNode } from 'react';
+import { useEffect, useId, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router';
 import { cx } from '../lib/cx';
@@ -7,12 +7,8 @@ import { useApp } from '../store/app';
 import { useUI } from '../store/ui';
 import { Button } from './Button';
 
-/** Overlays render into a layer inside the phone frame, not the whole browser window. */
-export const OverlayContext = createContext<HTMLElement | null>(null);
-
 export function Portal({ children }: { children: ReactNode }) {
-  const el = useContext(OverlayContext);
-  return el ? createPortal(children, el) : null;
+  return createPortal(children, document.body);
 }
 
 function useEscape(open: boolean, onClose: () => void) {
@@ -57,13 +53,13 @@ export function ConfirmDialog({
   const danger = tone === 'danger';
   return (
     <Portal>
-      <div className="absolute inset-0 z-50 flex animate-fade-in items-center justify-center bg-ink/50 p-6" onClick={onCancel}>
+      <div className="fixed inset-0 z-50 flex animate-fade-in items-center justify-center bg-ink/50 p-6" onClick={onCancel}>
         <div
           role="alertdialog"
           aria-modal="true"
           aria-labelledby={`${id}-t`}
           onClick={(e) => e.stopPropagation()}
-          className={cx('w-full animate-pop-in rounded-3xl bg-surface p-6 shadow-2xl border-t-[6px]', danger ? 'border-danger' : 'border-primary')}
+          className={cx('w-full max-w-md animate-pop-in rounded-3xl border-t-[6px] bg-surface p-6 shadow-2xl', danger ? 'border-danger' : 'border-primary')}
         >
           <span className={cx('mb-4 grid size-12 place-items-center rounded-full', danger ? 'bg-danger-soft text-danger' : 'bg-primary-soft text-primary')}>
             {icon ?? (danger ? <Trash2 size={22} /> : <Plus size={24} />)}
@@ -93,17 +89,21 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
   if (!open) return null;
   return (
     <Portal>
-      <div className="absolute inset-0 z-50 flex animate-fade-in flex-col justify-end bg-ink/50" onClick={onClose}>
+      {/* Bottom sheet on phones, centred dialog on larger screens. */}
+      <div className="fixed inset-0 z-50 flex animate-fade-in flex-col justify-end bg-ink/50 md:items-center md:justify-center md:p-6" onClick={onClose}>
         <div
           role="dialog"
           aria-modal="true"
           aria-labelledby={title ? `${id}-t` : undefined}
           onClick={(e) => e.stopPropagation()}
-          className="max-h-[88%] animate-sheet-up overflow-y-auto rounded-t-[28px] bg-surface px-5 pt-3 pb-6 shadow-2xl"
+          className="relative max-h-[88dvh] w-full animate-sheet-up overflow-y-auto rounded-t-[28px] bg-surface px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl md:max-w-lg md:animate-pop-in md:rounded-3xl md:px-7 md:pt-7 md:pb-7"
         >
-          <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-line-strong" />
+          <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-line-strong md:hidden" />
+          <button type="button" aria-label="Close" onClick={onClose} className="absolute top-5 right-5 hidden size-9 place-items-center rounded-full text-ink-2 hover:bg-subtle md:grid">
+            <X size={20} />
+          </button>
           {title && (
-            <h2 id={`${id}-t`} className="mb-3 text-xl font-extrabold">
+            <h2 id={`${id}-t`} className="mb-3 pr-10 text-xl font-extrabold">
               {title}
             </h2>
           )}
@@ -123,7 +123,7 @@ export function TopStack() {
   if (!showBanner && toasts.length === 0) return null;
   return (
     <Portal>
-      <div className="pointer-events-none absolute inset-x-3 top-3 z-[60] flex flex-col gap-2" aria-live="polite">
+      <div className="pointer-events-none fixed inset-x-3 top-3 z-[60] flex flex-col gap-2 md:inset-x-auto md:top-6 md:right-6 md:w-[380px]" aria-live="polite">
         {showBanner && (
           <div className="pointer-events-auto flex animate-drop-in items-start gap-3 rounded-[22px] border border-line bg-surface/95 p-3.5 shadow-xl backdrop-blur">
             <button

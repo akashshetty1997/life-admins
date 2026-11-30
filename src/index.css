@@ -1,0 +1,68 @@
+@import "tailwindcss";
+
+/* Design tokens. Primary green = add / save / accept. Danger red = delete / decline / cancel. */
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+
+  --color-ink: #1c1b1f;
+  --color-ink-2: #5b5a61;
+  --color-ink-3: #8d8c93;
+  --color-line: #e6e3dc;
+  --color-line-strong: #cfcbc2;
+  --color-canvas: #e9e7e1;
+  --color-surface: #ffffff;
+  --color-subtle: #f3f1ec;
+
+  --color-primary: #1d6b52;
+  --color-primary-hover: #17573f;
+  --color-primary-ink: #114433;
+  --color-primary-soft: #e3f1eb;
+
+  --color-danger: #c33b32;
+  --color-danger-hover: #a52f27;
+  --color-danger-soft: #fcebe9;
+
+  --color-warn: #8a5200;
+  --color-warn-soft: #fdf1da;
+
+  --animate-sheet-up: sheet-up 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-fade-in: fade-in 0.18s ease-out;
+  --animate-pop-in: pop-in 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-drop-in: drop-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  @keyframes sheet-up {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes pop-in {
+    from { opacity: 0; transform: scale(0.96); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  @keyframes drop-in {
+    from { opacity: 0; transform: translateY(-16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
+
+@layer base {
+  html, body, #root { height: 100%; }
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    -webkit-font-smoothing: antialiased;
+  }
+  button:not(:disabled), [role="button"] { cursor: pointer; }
+  :focus-visible {
+    outline: 3px solid color-mix(in oklab, var(--color-primary) 70%, white);
+    outline-offset: 2px;
+  }
+  input:focus-visible, textarea:focus-visible { outline: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

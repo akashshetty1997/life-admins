@@ -1,6 +1,6 @@
 # Life Admins: high-fidelity prototype (T4)
 
-**Live prototype:** https://akashshetty1997.github.io/life-admins/
+**Live prototype:** https://life-admins.vercel.app
 
 Interactive web prototype for the Life Admins household app (Team 13). Frontend only: React + TypeScript + Tailwind. All data lives in the browser (localStorage); there is no backend.
 
@@ -30,4 +30,4 @@ Prototype controls (switch roommate, move the date, reset data) are in the side 
 
 ## Deploy
 
-Every push to `main` builds and publishes to GitHub Pages (`.github/workflows/deploy.yml`). Data is per browser, so a fresh visitor always starts from the demo seed.
+Hosted on Vercel (project `life-admins`, Vite preset). To publish manually: `npx vercel deploy --prod`. Data is per browser, so a fresh visitor always starts from the demo seed.

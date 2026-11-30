@@ -110,7 +110,7 @@ export function PersonRow({
   );
   const cls = cx('flex w-full items-center gap-4 py-3.5 text-left', divider && 'border-b border-line');
   return onClick ? (
-    <button type="button" onClick={onClick} className={cx(cls, 'hover:bg-subtle/60 -mx-2 w-[calc(100%+1rem)] rounded-xl px-2')}>
+    <button type="button" onClick={onClick} className={cx(cls, 'hover:bg-subtle/60')}>
       {body}
     </button>
   ) : (

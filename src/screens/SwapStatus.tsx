@@ -237,7 +237,7 @@ function RecipientView({ r }: { r: SwapRequest }) {
         {r.to === ANYONE && <div className="mt-3"><InlineNotice icon={<Info size={18} />}>Sent to everyone. The first to accept takes it.</InlineNotice></div>}
         {block && <div className="mt-3"><InlineNotice tone="danger">{block} This swap can't go ahead, but you can still decline.</InlineNotice></div>}
 
-        <Sheet open={!!sheet} onClose={() => setSheet(null)} title={accepting ? (r.kind === 'swap' ? 'Accept the swap?' : `Cover for ${from}?`) : 'Decline the request?'}>
+        <Sheet open={!!sheet} onClose={() => setSheet(null)} tone={accepting ? 'primary' : 'danger'} title={accepting ? (r.kind === 'swap' ? 'Accept the swap?' : `Cover for ${from}?`) : 'Decline the request?'}>
           <p className="text-[15px] text-ink-2">
             {accepting
               ? r.kind === 'swap'

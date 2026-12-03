@@ -36,7 +36,7 @@ const SWATCHES = [
 export default function StyleGuide() {
   const toast = useUI((u) => u.toast);
   const [dialog, setDialog] = useState<null | 'add' | 'delete'>(null);
-  const [sheet, setSheet] = useState(false);
+  const [sheet, setSheet] = useState<null | 'plain' | 'accept' | 'decline'>(null);
   const [chip, setChip] = useState('weekly');
   const [checked, setChecked] = useState(true);
   const today = useApp((s) => s.today);
@@ -142,16 +142,26 @@ export default function StyleGuide() {
         <div className="flex flex-wrap gap-2">
           <Button size="md" onClick={() => setDialog('add')}>Add pop-up</Button>
           <Button size="md" variant="danger" onClick={() => setDialog('delete')}>Delete pop-up</Button>
-          <Button size="md" variant="secondary" onClick={() => setSheet(true)}>Bottom sheet</Button>
+          <Button size="md" variant="secondary" onClick={() => setSheet('plain')}>Bottom sheet</Button>
+          <Button size="md" variant="secondary" onClick={() => setSheet('accept')}>Accept sheet</Button>
+          <Button size="md" variant="danger-outline" onClick={() => setSheet('decline')}>Decline sheet</Button>
           <Button size="md" variant="secondary" onClick={() => toast({ message: 'Sweep kitchen marked done', action: { label: 'Undo', run: () => {} } })}>Toast</Button>
         </div>
       </Block>
 
       <ConfirmDialog open={dialog === 'add'} title="Add “Sweep kitchen”?" body="Every week. Ratan goes first on Tue, Nov 17." confirmLabel="Add activity" onConfirm={() => setDialog(null)} onCancel={() => setDialog(null)} />
       <ConfirmDialog open={dialog === 'delete'} tone="danger" title="Delete “Sweep kitchen”?" body="It's removed for all 3 roommates. This can't be undone." confirmLabel="Delete" onConfirm={() => setDialog(null)} onCancel={() => setDialog(null)} />
-      <Sheet open={sheet} onClose={() => setSheet(false)} title="Bottom sheet">
-        <p className="text-ink-2">Used for accept/decline reasons, pickers and menus.</p>
-        <Button className="mt-4" onClick={() => setSheet(false)}>Close</Button>
+      <Sheet open={sheet === 'plain'} onClose={() => setSheet(null)} title="Bottom sheet">
+        <p className="text-ink-2">Neutral sheet for pickers and menus.</p>
+        <Button className="mt-4" onClick={() => setSheet(null)}>Close</Button>
+      </Sheet>
+      <Sheet open={sheet === 'accept'} tone="primary" onClose={() => setSheet(null)} title="Accept the swap?">
+        <p className="text-ink-2">You take Sweep kitchen, Tue Nov 17. Akash takes your Take out trash.</p>
+        <Button className="mt-4" onClick={() => setSheet(null)}>Accept swap</Button>
+      </Sheet>
+      <Sheet open={sheet === 'decline'} tone="danger" onClose={() => setSheet(null)} title="Decline the request?">
+        <p className="text-ink-2">Akash keeps Sweep kitchen, Tue Nov 17.</p>
+        <Button className="mt-4" variant="danger" onClick={() => setSheet(null)}>Decline</Button>
       </Sheet>
     </Screen>
   );

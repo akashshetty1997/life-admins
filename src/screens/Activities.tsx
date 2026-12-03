@@ -1,7 +1,7 @@
-import { Check, Plus, Sparkles } from 'lucide-react';
+import { Check, Plus, Sparkles, UserRound } from 'lucide-react';
 import { useSearchParams, useNavigate } from 'react-router';
 import { ActivityCard, CoachMark, PersonRow, viaText } from '../components/Activity';
-import { Chip, EmptyState, SectionTitle } from '../components/Basics';
+import { Chip, EmptyState, SectionTitle, Tag } from '../components/Basics';
 import { Button } from '../components/Button';
 import { Screen, TopBar } from '../components/Screen';
 import { cx } from '../lib/cx';
@@ -9,6 +9,7 @@ import { addDaysISO, dow, rangeLabel, relativeLabel, shortDate, weekStartOf } fr
 import { occurrencesInRange } from '../lib/schedule';
 import { openIncomingFor, openOutgoingFor } from '../lib/swaps';
 import { useApp, useMe } from '../store/app';
+import { useUI } from '../store/ui';
 
 type View = 'this' | 'next' | 'month';
 const VIEWS: { id: View; label: string }[] = [
@@ -22,12 +23,21 @@ export default function Activities() {
   const s = useApp();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const view = (params.get('view') as View) || 'this';
-  const who = params.get('who') || 'all';
-  const setParam = (k: string, v: string) => {
+  // The URL wins (so links and Back work); otherwise fall back to the last tab/filter used,
+  // so coming back via a "See my activities" button or the nav keeps your place.
+  const prefs = useUI((u) => u.activitiesPrefs);
+  const setPrefs = useUI((u) => u.setActivitiesPrefs);
+  const rawView = params.get('view') ?? prefs.view;
+  const view: View = VIEWS.some((v) => v.id === rawView) ? (rawView as View) : 'this';
+  const rawWho = params.get('who') ?? prefs.who;
+  const who = rawWho === 'all' || s.users.some((u) => u.id === rawWho) ? rawWho : 'all';
+  const setParam = (k: 'view' | 'who', v: string) => {
     const p = new URLSearchParams(params);
+    p.set('view', view);
+    p.set('who', who);
     p.set(k, v);
     setParams(p, { replace: true });
+    setPrefs({ [k]: v });
   };
 
   const ws = weekStartOf(s.today);
@@ -52,6 +62,7 @@ export default function Activities() {
     else groups.push({ label, items: [o] });
   }
   const whoLabel = who === 'all' ? 'Everyone' : who === me.id ? 'You' : nameOf(who);
+  const rangeWords = view === 'month' ? 'in the next 4 weeks' : view === 'next' ? 'next week' : 'this week';
 
   return (
     <Screen
@@ -96,7 +107,7 @@ export default function Activities() {
       )}
       <div className="space-y-3">
         {mine.length === 0 && (
-          <EmptyState icon={<Sparkles size={28} />} title={`Nothing for you ${view === 'month' ? 'in the next 4 weeks' : view === 'next' ? 'next week' : 'this week'}`} body="Enjoy the break." />
+          <EmptyState icon={<Sparkles size={28} />} title={`Nothing for you ${rangeWords}`} body="Enjoy the break." />
         )}
         {mine.map((o, i) => (
           <ActivityCard
@@ -133,25 +144,33 @@ export default function Activities() {
       </div>
 
       {everyone.length === 0 && (
-        <p className="py-6 text-center text-ink-2">{who === 'all' ? 'No activities in this range.' : `${whoLabel === 'You' ? 'You have' : `${whoLabel} has`} nothing in this range.`}</p>
+        <EmptyState
+          icon={who === 'all' ? <Sparkles size={28} /> : <UserRound size={28} />}
+          title={who === 'all' ? 'No activities in this range' : `${who === me.id ? 'You have' : `${whoLabel} has`} nothing ${rangeWords}`}
+          body={who === 'all' ? 'Add an activity to start a rotation.' : 'Try another week, or pick someone else.'}
+        />
       )}
       {groups.map((g, gi) => (
         <div key={gi}>
           {g.label && <p className="mt-4 mb-1 text-sm font-bold uppercase tracking-wide text-ink-2">{g.label}</p>}
           {g.items.map((o) => {
             const u = s.users.find((x) => x.id === o.assignee);
-            const via = viaText(o, '', nameOf);
+            const via = viaText(o, me.id, nameOf);
             const rel = relativeLabel(o.date, s.today);
+            const overdue = !o.done && o.date < s.today;
+            const pending = !o.done && openOutgoingFor(s.requests, o.key, s.today);
             return (
               <PersonRow
                 key={o.key}
                 user={u}
                 title={o.assignee === me.id ? `${u?.name} (you)` : u?.name}
-                subtitle={`${o.activity.name}${via ? `, ${via}` : ''}`}
+                subtitle={`${o.activity.name}${via ? `, ${via.charAt(0).toLowerCase()}${via.slice(1)}` : ''}`}
                 onClick={() => open(o)}
                 right={
                   <span className={cx('flex items-center gap-1.5', rel === 'Today' && 'font-extrabold text-ink')}>
                     {o.done && <Check size={16} className="text-primary" strokeWidth={3} aria-label="Done" />}
+                    {overdue && <Tag tone="danger">Overdue</Tag>}
+                    {pending && <Tag tone="warn">Swap pending</Tag>}
                     {rel === 'Today' ? 'Today' : view === 'month' ? shortDate(o.date) : dow(o.date)}
                   </span>
                 }

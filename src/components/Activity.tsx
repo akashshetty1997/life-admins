@@ -8,10 +8,11 @@ import { Avatar, Tag } from './Basics';
 
 type NameOf = (id: string) => string;
 
+/** "Swapped with Akash" / "Covering for Ratan", from the point of view of `me`. */
 export function viaText(o: Occurrence, me: string, nameOf: NameOf): string | null {
   if (!o.via) return null;
-  if (o.via.kind === 'swap') return o.assignee === me ? `Swapped with ${nameOf(o.via.with)}` : 'swapped';
-  return o.assignee === me ? `Covering for ${nameOf(o.via.with)}` : `covering for ${nameOf(o.via.with)}`;
+  const other = o.via.with === me ? 'you' : nameOf(o.via.with);
+  return o.via.kind === 'swap' ? `Swapped with ${other}` : `Covering for ${other}`;
 }
 
 /** Card for one of *your* activities, with the Swap action right on it. */
@@ -45,15 +46,13 @@ export function ActivityCard({
     <div className={cx('flex items-stretch rounded-2xl border-2 bg-surface', occ.done ? 'border-line' : 'border-ink/85')}>
       <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 flex-col items-start gap-1 rounded-l-2xl px-4 py-3.5 text-left hover:bg-subtle/60">
         <span className={cx('text-[18px] font-extrabold leading-tight', occ.done && 'text-ink-2')}>{occ.activity.name}</span>
-        <span className="text-[15px] text-ink-2">
-          {shortDate(occ.date)}
-          {via && `. ${via}`}
-        </span>
+        <span className="text-[15px] text-ink-2">{shortDate(occ.date)}</span>
         <span className="flex flex-wrap gap-1.5 empty:hidden">
           {occ.done && <Tag tone="primary" icon={<Check size={13} strokeWidth={3} />}>Done</Tag>}
           {!occ.done && rel === 'Today' && <Tag tone="dark">Today</Tag>}
           {!occ.done && rel === 'Tomorrow' && <Tag>Tomorrow</Tag>}
           {overdue && <Tag tone="danger">Overdue</Tag>}
+          {via && <Tag icon={<ArrowLeftRight size={13} strokeWidth={2.6} />}>{via}</Tag>}
           {outgoing && <Tag tone="warn">Swap pending · {outgoing.to === ANYONE ? 'Anyone' : nameOf(outgoing.to)}</Tag>}
           {incoming && <Tag tone="primary">{nameOf(incoming.from)} asked to swap</Tag>}
         </span>

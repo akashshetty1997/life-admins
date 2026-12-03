@@ -10,6 +10,12 @@ export interface Toast {
 
 export type Banner = Notice & { userId: string };
 
+/** Last tab + roommate filter on Activities, so they survive leaving and coming back. */
+export interface ActivitiesPrefs {
+  view: 'this' | 'next' | 'month';
+  who: string;
+}
+
 interface UIState {
   toasts: Toast[];
   toast(t: Omit<Toast, 'id'>): void;
@@ -17,11 +23,13 @@ interface UIState {
   banner: Banner | null;
   showBanner(b: Banner): void;
   hideBanner(): void;
+  activitiesPrefs: ActivitiesPrefs;
+  setActivitiesPrefs(p: Partial<ActivitiesPrefs>): void;
 }
 
 let bannerTimer: ReturnType<typeof setTimeout> | undefined;
 
-/** Short-lived UI state (not saved): toasts and the simulated push banner. */
+/** Short-lived UI state (not saved): toasts, the simulated push banner, Activities tab/filter. */
 export const useUI = create<UIState>()((set, get) => ({
   toasts: [],
   toast(t) {
@@ -41,4 +49,6 @@ export const useUI = create<UIState>()((set, get) => ({
     clearTimeout(bannerTimer);
     set({ banner: null });
   },
+  activitiesPrefs: { view: 'this', who: 'all' },
+  setActivitiesPrefs: (p) => set({ activitiesPrefs: { ...get().activitiesPrefs, ...p } }),
 }));

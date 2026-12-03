@@ -83,7 +83,25 @@ export function ConfirmDialog({
   );
 }
 
-export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title?: string; children: ReactNode }) {
+/**
+ * Bottom sheet / dialog. Pass `tone` when the sheet confirms an action so it follows the same
+ * colour rule as ConfirmDialog: green bar + icon for accept/add, red for decline/destructive.
+ */
+export function Sheet({
+  open,
+  onClose,
+  title,
+  tone,
+  icon,
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title?: string;
+  tone?: 'primary' | 'danger';
+  icon?: ReactNode;
+  children: ReactNode;
+}) {
   const id = useId();
   useEscape(open, onClose);
   if (!open) return null;
@@ -96,12 +114,21 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
           aria-modal="true"
           aria-labelledby={title ? `${id}-t` : undefined}
           onClick={(e) => e.stopPropagation()}
-          className="relative max-h-[88dvh] w-full animate-sheet-up overflow-y-auto rounded-t-[28px] bg-surface px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl md:max-w-lg md:animate-pop-in md:rounded-3xl md:px-7 md:pt-7 md:pb-7"
+          className={cx(
+            'relative max-h-[88dvh] w-full animate-sheet-up overflow-y-auto rounded-t-[28px] bg-surface px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl md:max-w-lg md:animate-pop-in md:rounded-3xl md:px-7 md:pt-7 md:pb-7',
+            tone && 'border-t-[6px]',
+            tone === 'danger' ? 'border-danger' : tone === 'primary' && 'border-primary',
+          )}
         >
           <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-line-strong md:hidden" />
           <button type="button" aria-label="Close" onClick={onClose} className="absolute top-5 right-5 hidden size-9 place-items-center rounded-full text-ink-2 hover:bg-subtle md:grid">
             <X size={20} />
           </button>
+          {tone && (
+            <span className={cx('mb-3 grid size-12 place-items-center rounded-full', tone === 'danger' ? 'bg-danger-soft text-danger' : 'bg-primary-soft text-primary')}>
+              {icon ?? (tone === 'danger' ? <X size={24} /> : <Check size={24} strokeWidth={3} />)}
+            </span>
+          )}
           {title && (
             <h2 id={`${id}-t`} className="mb-3 pr-10 text-xl font-extrabold">
               {title}

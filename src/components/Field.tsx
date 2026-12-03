@@ -68,3 +68,43 @@ export function TextArea({ label, error, hint, className, maxLength, value, inva
     </div>
   );
 }
+
+/** Dollar amount input: "$" prefix, decimal keypad on phones, same states as TextField. */
+export function MoneyInput({
+  label,
+  error,
+  hint,
+  invalid,
+  size = 'lg',
+  className,
+  ...props
+}: FieldProps & { size?: 'lg' | 'sm' } & Omit<InputHTMLAttributes<HTMLInputElement>, 'size'>) {
+  const id = useId();
+  return (
+    <div className={className}>
+      {label && (
+        <label htmlFor={id} className="mb-1.5 block text-sm font-bold">
+          {label}
+        </label>
+      )}
+      <div className="relative">
+        <span className={cx('pointer-events-none absolute inset-y-0 left-4 flex items-center font-extrabold text-ink-2', size === 'lg' ? 'text-[22px]' : 'text-[16px] left-3')}>$</span>
+        <input
+          id={id}
+          inputMode="decimal"
+          autoComplete="off"
+          placeholder="0.00"
+          aria-invalid={!!error || invalid}
+          aria-describedby={error ? `${id}-err` : undefined}
+          className={cx(
+            inputCls(!!error || invalid),
+            'tabular-nums',
+            size === 'lg' ? 'h-16 pl-10 text-[26px] font-extrabold' : 'h-12 pl-7 pr-3 text-right text-[16px] font-bold',
+          )}
+          {...props}
+        />
+      </div>
+      {error ? <FieldError id={`${id}-err`}>{error}</FieldError> : hint ? <p className="mt-1.5 text-sm text-ink-2">{hint}</p> : null}
+    </div>
+  );
+}

@@ -1,6 +1,7 @@
+import { splitEqual } from '../lib/bills';
 import { addDaysISO, weekdayOf } from '../lib/dates';
 import { firstOnOrAfter } from '../lib/schedule';
-import type { Activity, ISODate, User } from '../types';
+import type { Activity, Bill, ISODate, Payment, User } from '../types';
 
 export const DEMO_PASSWORD = 'lifeadmins';
 
@@ -43,4 +44,33 @@ export function seedActivities(today: ISODate): Activity[] {
       createdBy: 'akash',
     },
   ];
+}
+
+/**
+ * A few shared costs from the past couple of weeks, so the Bills screen has real balances:
+ * an even split, one that doesn't divide evenly, an exact split, and a payment.
+ */
+export function seedLedger(today: ISODate, now = Date.now()): { bills: Bill[]; payments: Payment[] } {
+  const ago = (days: number) => now - days * 86_400_000;
+  const everyone = seedUsers.map((u) => u.id);
+  return {
+    bills: [
+      {
+        id: 'internet', title: 'Internet', amount: 6000, paidBy: 'akash', date: addDaysISO(today, -9), mode: 'equal',
+        shares: splitEqual(6000, everyone), createdBy: 'akash', createdAt: ago(9), seenBy: everyone,
+      },
+      {
+        id: 'electricity', title: 'Electricity', amount: 8400, paidBy: 'skandhan', date: addDaysISO(today, -6), mode: 'exact',
+        shares: { ratan: 3000, akash: 2400, skandhan: 3000 }, note: 'Akash was away for a week, so his part is smaller.',
+        createdBy: 'skandhan', createdAt: ago(6), seenBy: everyone,
+      },
+      {
+        id: 'groceries', title: 'Groceries', amount: 4750, paidBy: 'ratan', date: addDaysISO(today, -4), mode: 'equal',
+        shares: splitEqual(4750, everyone), createdBy: 'ratan', createdAt: ago(4), seenBy: everyone,
+      },
+    ],
+    payments: [
+      { id: 'pay-1', from: 'skandhan', to: 'akash', amount: 2000, date: addDaysISO(today, -3), createdBy: 'skandhan', createdAt: ago(3), seenBy: everyone },
+    ],
+  };
 }

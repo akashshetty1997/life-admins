@@ -4,7 +4,8 @@ import { Avatar, EmptyState, SectionTitle } from '../components/Basics';
 import { Screen, TopBar } from '../components/Screen';
 import { cx } from '../lib/cx';
 import { timeAgo } from '../lib/dates';
-import { noticesFor, type NoticeGroup } from '../lib/swaps';
+import { noticesFor } from '../lib/notices';
+import type { NoticeGroup } from '../lib/swaps';
 import { useApp, useMe } from '../store/app';
 
 const GROUPS: { id: NoticeGroup; label: string }[] = [
@@ -24,7 +25,7 @@ export default function Inbox() {
     <Screen top={<TopBar title="Notifications" />}>
       {notices.length === 0 && (
         <div className="pt-4">
-          <EmptyState icon={<InboxIcon size={30} />} title="You're all caught up" body="Swap requests and replies from your roommates show up here." />
+          <EmptyState icon={<InboxIcon size={30} />} title="You're all caught up" body="Swap requests, replies and new bills from your roommates show up here." />
         </div>
       )}
       {GROUPS.map((g) => {
@@ -38,7 +39,7 @@ export default function Inbox() {
                 <button
                   key={n.id}
                   type="button"
-                  onClick={() => navigate(`/swap/${n.requestId}`)}
+                  onClick={() => navigate(n.href)}
                   className={cx(
                     'flex w-full items-start gap-3 rounded-2xl border-2 px-4 py-3 text-left hover:border-ink',
                     g.id === 'answer' ? 'border-primary bg-primary-soft' : 'border-line',

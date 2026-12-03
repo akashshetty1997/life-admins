@@ -7,7 +7,8 @@ import { Screen } from '../components/Screen';
 import { cx } from '../lib/cx';
 import { addDaysISO, longDate, shortDate } from '../lib/dates';
 import { occurrencesInRange } from '../lib/schedule';
-import { noticesFor } from '../lib/swaps';
+import { money, netBalance } from '../lib/bills';
+import { noticesFor } from '../lib/notices';
 import { useApp, useMe } from '../store/app';
 
 function Tile({ icon, title, body, onClick, soon }: { icon: ReactNode; title: string; body: string; onClick: () => void; soon?: boolean }) {
@@ -42,6 +43,7 @@ export default function Home() {
   const notices = noticesFor(s, me.id);
   const toAnswer = notices.filter((n) => n.group === 'answer');
   const nameOf = (id: string) => s.users.find((u) => u.id === id);
+  const net = netBalance(s, s.users, me.id);
 
   return (
     <Screen width="wide">
@@ -57,7 +59,7 @@ export default function Home() {
           <button
             key={n.id}
             type="button"
-            onClick={() => navigate(`/swap/${n.requestId}`)}
+            onClick={() => navigate(n.href)}
             className="flex w-full items-center gap-3 rounded-3xl border-2 border-primary bg-primary-soft px-5 py-4 text-left"
           >
             <Avatar user={nameOf(n.other)} size="sm" />
@@ -108,7 +110,12 @@ export default function Home() {
 
       <div className="mt-4 grid grid-cols-2 gap-3 md:mt-6 md:gap-4 lg:grid-cols-4">
         <Tile icon={<ListChecks size={22} />} title="Activities" body="Chores and who does them" onClick={() => navigate('/activities')} />
-        <Tile icon={<PieChart size={22} />} title="Split bills" body="Share costs evenly" soon onClick={() => setSoon('Split bills')} />
+        <Tile
+          icon={<PieChart size={22} />}
+          title="Split bills"
+          body={net > 0 ? `You're owed ${money(net)}` : net < 0 ? `You owe ${money(-net)}` : 'All settled up'}
+          onClick={() => navigate('/bills')}
+        />
         <Tile icon={<ShoppingCart size={22} />} title="Orders" body="Shared groceries" soon onClick={() => setSoon('Orders')} />
         <Tile icon={<CreditCard size={22} />} title="Payments" body="Pay and get paid" soon onClick={() => setSoon('Payments')} />
       </div>

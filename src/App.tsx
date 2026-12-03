@@ -2,7 +2,7 @@ import { useEffect, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router';
 import { AppLayout } from './components/Layout';
 import { TopStack } from './components/Overlays';
-import { noticesFor } from './lib/swaps';
+import { noticesFor } from './lib/notices';
 import { useApp, useMe } from './store/app';
 import { useUI } from './store/ui';
 import Activities from './screens/Activities';
@@ -10,6 +10,9 @@ import ActivityDetail from './screens/ActivityDetail';
 import ActivityForm from './screens/ActivityForm';
 import AskSwap from './screens/AskSwap';
 import { ForgotPassword, Login, SignUp } from './screens/Auth';
+import BillDetail from './screens/BillDetail';
+import BillForm from './screens/BillForm';
+import Bills from './screens/Bills';
 import Home from './screens/Home';
 import HouseholdSetup from './screens/HouseholdSetup';
 import Inbox from './screens/Inbox';
@@ -79,6 +82,10 @@ export default function App() {
             <Route path="/activity/:id/:date" element={<ActivityDetail />} />
             <Route path="/swap/new" element={<AskSwap />} />
             <Route path="/swap/:id" element={<SwapStatus />} />
+            <Route path="/bills" element={<Bills />} />
+            <Route path="/bills/new" element={<BillForm />} />
+            <Route path="/bills/:id" element={<BillDetail />} />
+            <Route path="/bills/:id/edit" element={<BillForm />} />
           </Route>
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />

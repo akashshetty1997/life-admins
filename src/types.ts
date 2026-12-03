@@ -90,3 +90,41 @@ export interface SwapRequest {
 }
 
 export const ANYONE = 'anyone';
+
+/* ---------- Split bills ---------- */
+
+/** Money is stored in cents to avoid rounding errors. */
+export type Cents = number;
+export type SplitMode = 'equal' | 'exact';
+
+/** A shared cost. `shares` says how much of it each person owes (including the payer's own part). */
+export interface Bill {
+  id: string;
+  title: string;
+  amount: Cents;
+  paidBy: string;
+  date: ISODate;
+  mode: SplitMode;
+  shares: Record<string, Cents>;
+  note?: string;
+  createdBy: string;
+  createdAt: number;
+  updatedBy?: string;
+  updatedAt?: number;
+  /** Who has opened it since it was added or last changed (drives notifications). */
+  seenBy: string[];
+}
+
+export type BillDraft = Pick<Bill, 'title' | 'amount' | 'paidBy' | 'date' | 'mode' | 'shares' | 'note'>;
+
+/** Money handed over outside the app (cash, Venmo...) to settle up. */
+export interface Payment {
+  id: string;
+  from: string;
+  to: string;
+  amount: Cents;
+  date: ISODate;
+  createdBy: string;
+  createdAt: number;
+  seenBy: string[];
+}

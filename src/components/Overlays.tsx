@@ -158,7 +158,7 @@ export function TopStack() {
               className="flex min-w-0 flex-1 items-start gap-3 text-left"
               onClick={() => {
                 hideBanner();
-                navigate(`/swap/${banner.requestId}`);
+                navigate(banner.href);
               }}
             >
               <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary text-white">

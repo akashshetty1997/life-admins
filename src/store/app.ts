@@ -1,10 +1,11 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { seedActivities, seedUsers } from '../data/seed';
+import { seedActivities, seedLedger, seedUsers } from '../data/seed';
+import { billErrors, money, pairBalance, splitEqual } from '../lib/bills';
 import { toISO } from '../lib/dates';
 import { findOccurrence, firstOnOrAfter, parseKey, scheduleChanged } from '../lib/schedule';
 import { blockingReason, canRespond, isOpen, openOutgoingFor } from '../lib/swaps';
-import type { Activity, ActivityDraft, AvatarColor, Invite, ISODate, Override, SwapKind, SwapRequest, User } from '../types';
+import type { Activity, ActivityDraft, AvatarColor, Bill, BillDraft, Cents, Invite, ISODate, Override, Payment, SwapKind, SwapRequest, User } from '../types';
 import { ANYONE } from '../types';
 
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -20,6 +21,8 @@ interface Data {
   activities: Activity[];
   overrides: Record<string, Override>;
   requests: SwapRequest[];
+  bills: Bill[];
+  payments: Payment[];
   onboarded: Record<string, boolean>;
   hintsSeen: Record<string, string[]>;
   bannersShown: Record<string, string[]>;
@@ -47,6 +50,16 @@ interface Actions {
   dismissHint(hint: string): void;
   resetHints(): void;
   markBannerShown(noticeId: string): void;
+  addBill(d: BillDraft): { id?: string; error?: string };
+  updateBill(id: string, d: BillDraft): string | null;
+  deleteBill(id: string): Bill | undefined;
+  restoreBill(b: Bill): void;
+  markBillSeen(id: string): void;
+  recordPayment(input: { from: string; to: string; amount: Cents }): string | null;
+  deletePayment(id: string): Payment | undefined;
+  restorePayment(p: Payment): void;
+  /** Mark payments involving the current user as seen (they opened Bills). */
+  markPaymentsSeen(): void;
   /** Move `today` forward when the real date changes (tab left open overnight). */
   syncToday(): void;
   resetDemo(): void;
@@ -66,10 +79,27 @@ function initialData(today: ISODate): Data {
     activities: seedActivities(today),
     overrides: {},
     requests: [],
+    ...seedLedger(today),
     // Ratan sees household setup on first login (matches the wireframe flow).
     onboarded: { ratan: false, akash: true, skandhan: true },
     hintsSeen: {},
     bannersShown: {},
+  };
+}
+
+/** Trim text, keep only selected people (in household order) and recompute even splits so cents always add up. */
+function cleanBill(d: BillDraft, users: User[]): BillDraft {
+  const ids = users.map((u) => u.id).filter((id) => id in d.shares);
+  const extra = Object.keys(d.shares).filter((id) => !ids.includes(id));
+  const all = [...ids, ...extra];
+  return {
+    title: d.title.trim(),
+    amount: Math.round(d.amount),
+    paidBy: d.paidBy,
+    date: d.date,
+    mode: d.mode,
+    shares: d.mode === 'equal' ? splitEqual(Math.round(d.amount), all) : Object.fromEntries(all.map((id) => [id, Math.round(d.shares[id])])),
+    note: d.note?.trim() || undefined,
   };
 }
 
@@ -342,6 +372,85 @@ export const useApp = create<AppState>()(
         const me = s.currentUserId;
         if (!me) return;
         set({ bannersShown: { ...s.bannersShown, [me]: [...(s.bannersShown[me] ?? []), noticeId] } });
+      },
+
+      addBill(d) {
+        const s = get();
+        const me = s.currentUserId;
+        if (!me) return { error: 'Log in first.' };
+        const clean = cleanBill(d, s.users);
+        const errs = billErrors(clean, s.users, s.today);
+        const first = Object.values(errs)[0];
+        if (first) return { error: first };
+        const b: Bill = { ...clean, id: uid(), createdBy: me, createdAt: Date.now(), seenBy: [me] };
+        set({ bills: [...s.bills, b] });
+        return { id: b.id };
+      },
+
+      updateBill(id, d) {
+        const s = get();
+        const me = s.currentUserId;
+        const old = s.bills.find((b) => b.id === id);
+        if (!me || !old) return 'This bill was deleted.';
+        const clean = cleanBill(d, s.users);
+        const first = Object.values(billErrors(clean, s.users, s.today))[0];
+        if (first) return first;
+        set({
+          bills: s.bills.map((b) => (b.id === id ? { ...b, ...clean, updatedBy: me, updatedAt: Date.now(), seenBy: [me] } : b)),
+        });
+        return null;
+      },
+
+      deleteBill(id) {
+        const s = get();
+        const b = s.bills.find((x) => x.id === id);
+        set({ bills: s.bills.filter((x) => x.id !== id) });
+        return b;
+      },
+
+      restoreBill: (b) => set({ bills: [...get().bills.filter((x) => x.id !== b.id), b] }),
+
+      markBillSeen(id) {
+        const s = get();
+        const me = s.currentUserId;
+        if (!me) return;
+        const b = s.bills.find((x) => x.id === id);
+        if (!b || b.seenBy.includes(me)) return;
+        set({ bills: s.bills.map((x) => (x.id === id ? { ...x, seenBy: [...x.seenBy, me] } : x)) });
+      },
+
+      recordPayment({ from, to, amount }) {
+        const s = get();
+        const me = s.currentUserId;
+        if (!me) return 'Log in first.';
+        if (from === to || ![from, to].includes(me)) return 'Pick who paid whom.';
+        if (!s.users.some((u) => u.id === from) || !s.users.some((u) => u.id === to)) return 'That roommate left the household.';
+        if (!Number.isInteger(amount) || amount <= 0) return 'Enter an amount above $0.';
+        const owed = pairBalance(s, to, from);
+        const fromName = s.users.find((u) => u.id === from)!.name;
+        if (owed <= 0) return `${from === me ? "You don't" : `${fromName} doesn't`} owe anything right now.`;
+        if (amount > owed) return `That's more than ${from === me ? 'you owe' : `${fromName} owes`} (${money(owed)}).`;
+        const p: Payment = { id: uid(), from, to, amount, date: s.today, createdBy: me, createdAt: Date.now(), seenBy: [me] };
+        set({ payments: [...s.payments, p] });
+        return null;
+      },
+
+      deletePayment(id) {
+        const s = get();
+        const p = s.payments.find((x) => x.id === id);
+        set({ payments: s.payments.filter((x) => x.id !== id) });
+        return p;
+      },
+
+      restorePayment: (p) => set({ payments: [...get().payments.filter((x) => x.id !== p.id), p] }),
+
+      markPaymentsSeen() {
+        const s = get();
+        const me = s.currentUserId;
+        if (!me || !s.payments.some((p) => (p.from === me || p.to === me) && !p.seenBy.includes(me))) return;
+        set({
+          payments: s.payments.map((p) => ((p.from === me || p.to === me) && !p.seenBy.includes(me) ? { ...p, seenBy: [...p.seenBy, me] } : p)),
+        });
       },
 
       syncToday() {

@@ -3,10 +3,11 @@ import { useState, type ReactNode } from 'react';
 import { ActivityCard, CoachMark, PersonRow } from '../components/Activity';
 import { Avatar, Checkbox, Chip, EmptyState, InlineNotice, Quote, StatusHero, SummaryBox, Tag } from '../components/Basics';
 import { Button } from '../components/Button';
-import { TextArea, TextField } from '../components/Field';
+import { BillRow, EffectText, PaymentRow } from '../components/Bills';
+import { MoneyInput, TextArea, TextField } from '../components/Field';
 import { ConfirmDialog, Sheet } from '../components/Overlays';
 import { Screen, TopBar } from '../components/Screen';
-import { seedActivities, seedUsers } from '../data/seed';
+import { seedActivities, seedLedger, seedUsers } from '../data/seed';
 import { useApp } from '../store/app';
 import { buildOccurrence } from '../lib/schedule';
 import { useUI } from '../store/ui';
@@ -42,6 +43,8 @@ export default function StyleGuide() {
   const today = useApp((s) => s.today);
   const occ = buildOccurrence(seedActivities(today)[0], today, 0, {});
   const fakeReq = { to: 'skandhan', from: 'akash' } as SwapRequest;
+  const ledger = seedLedger(today);
+  const [amount, setAmount] = useState('47.50');
   const nameOf = (id: string) => seedUsers.find((u) => u.id === id)?.name ?? id;
 
   return (
@@ -117,6 +120,21 @@ export default function StyleGuide() {
         <ActivityCard occ={occ} me="ratan" today={today} nameOf={nameOf} onOpen={() => {}} onSwap={() => toast({ message: 'Swap tapped' })} />
         <ActivityCard occ={occ} me="ratan" today={today} nameOf={nameOf} outgoing={fakeReq} onOpen={() => {}} />
         <CoachMark title="Can't make it?" body="Tap Swap on any of your activities to trade it." onDismiss={() => {}} />
+      </Block>
+
+      <Block title="Money" note="Amounts are stored in cents. Green when you get money back, red when you owe.">
+        <MoneyInput aria-label="Example amount" value={amount} onChange={(e) => setAmount(e.target.value)} />
+        <MoneyInput aria-label="Example error" value="12.345" onChange={() => {}} error="Enter an amount like 12.50 (up to 2 decimals)." />
+        <div className="flex flex-wrap gap-4 text-[15px]">
+          <EffectText cents={4000} />
+          <EffectText cents={-2000} />
+          <EffectText cents={0} />
+        </div>
+        <div>
+          <BillRow bill={ledger.bills[0]} me="ratan" users={seedUsers} onOpen={() => {}} />
+          <BillRow bill={ledger.bills[2]} me="ratan" users={seedUsers} unread onOpen={() => {}} />
+          <PaymentRow payment={ledger.payments[0]} me="ratan" users={seedUsers} onOpen={() => {}} />
+        </div>
       </Block>
 
       <Block title="Person row">

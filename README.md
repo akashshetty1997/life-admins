@@ -13,20 +13,22 @@ npm run build    # type-check + production build in dist/
 ```
 
 Demo accounts: `ratan@apt3b.com`, `akash@apt3b.com`, `skandhan@apt3b.com`, password `lifeadmins`.
-The demo household is generated around today's date: Ratan sweeps the kitchen today, Akash has the bathroom tomorrow, Skandhan has trash the day after.
+The demo household is generated around today's date: Ratan sweeps the kitchen today, Akash has the bathroom tomorrow, Skandhan has trash the day after. It also has three shared bills (Internet, Electricity, Groceries) and one payment, so Ratan starts out owing $18.34.
 
 ## Where things are
 
 | Path | What |
 |---|---|
-| `src/store/app.ts` | All app state + actions (login, activities, swaps), saved to localStorage |
+| `src/store/app.ts` | All app state + actions (login, activities, swaps, bills), saved to localStorage |
 | `src/lib/schedule.ts` | Recurrence + turn rotation logic |
-| `src/lib/swaps.ts` | Swap request status, validation, notifications |
+| `src/lib/swaps.ts` | Swap request status and validation |
+| `src/lib/bills.ts` | Money parsing, even/exact splits, balances, bill validation |
+| `src/lib/notices.ts` | Inbox, bell badge and push banner for swaps and bills |
 | `src/components/` | Reusable UI components (see `#/components` in the app) |
 | `src/screens/` | One file per screen |
-| `src/data/seed.ts` | Demo roommates and activities |
+| `src/data/seed.ts` | Demo roommates, activities and bills |
 
-To test both sides of a swap on one device, use **Switch account** in the account menu (sidebar on desktop, Account tab on phones). The same menu has **Reset demo data**.
+To test both sides of a swap or a bill on one device, use **Switch account** in the account menu (sidebar on desktop, Account tab on phones). The same menu has **Reset demo data**.
 
 Layout: sidebar navigation on tablet/desktop, bottom tab bar on phones.
 

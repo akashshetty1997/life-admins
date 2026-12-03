@@ -64,7 +64,8 @@ export type NoticeGroup = 'answer' | 'update' | 'waiting' | 'earlier';
 
 export interface Notice {
   id: string;
-  requestId: string;
+  /** Where tapping it goes. */
+  href: string;
   group: NoticeGroup;
   /** The other person involved, for the avatar. */
   other: string;
@@ -74,15 +75,15 @@ export interface Notice {
   at: number;
 }
 
-/** Everything the inbox, the bell badge and the push banner show for one user. */
-export function noticesFor(s: Slice, me: string): Notice[] {
+/** Swap-request notices for one user (see lib/notices for the full list). */
+export function swapNotices(s: Slice, me: string): Notice[] {
   const out: Notice[] = [];
   const name = (id: string) => nameOf(s.users, id);
 
   for (const r of s.requests) {
     const st = effectiveStatus(r, s.today);
     const at = r.respondedAt ?? r.createdAt;
-    const base = { id: `${r.id}:${st}`, requestId: r.id, at };
+    const base = { id: `${r.id}:${st}`, href: `/swap/${r.id}`, at };
 
     if (r.from === me) {
       const toName = r.to === ANYONE ? 'a roommate' : name(r.to);
@@ -131,5 +132,5 @@ export function noticesFor(s: Slice, me: string): Notice[] {
       out.push({ ...base, group: 'earlier', other: r.from, unread: false, title: `${from}'s request expired`, body: giveLong(r) });
     }
   }
-  return out.sort((a, b) => b.at - a.at);
+  return out;
 }

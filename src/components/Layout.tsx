@@ -2,7 +2,7 @@ import { Bell, ChevronsUpDown, CreditCard, House, LayoutGrid, ListChecks, LogOut
 import { useState, type ReactNode } from 'react';
 import { Link, Outlet, useLocation, useNavigate, useOutletContext } from 'react-router';
 import { cx } from '../lib/cx';
-import { noticesFor } from '../lib/swaps';
+import { noticesFor } from '../lib/notices';
 import { useApp, useMe } from '../store/app';
 import { useUI } from '../store/ui';
 import { Avatar, Logo, Tag } from './Basics';
@@ -17,13 +17,12 @@ interface LayoutContext {
 export const useLayout = () => useOutletContext<LayoutContext>();
 
 const SOON: { name: string; icon: LucideIcon }[] = [
-  { name: 'Split bills', icon: PieChart },
   { name: 'Orders', icon: ShoppingCart },
   { name: 'Payments', icon: CreditCard },
 ];
 
 /** Screens that show the phone tab bar. Everything else is a focused flow with a back button. */
-const TAB_ROUTES = ['/', '/activities', '/inbox'];
+const TAB_ROUTES = ['/', '/activities', '/bills', '/inbox'];
 
 function useUnread() {
   const s = useApp();
@@ -135,7 +134,7 @@ function AccountMenu({ open, onClose }: { open: boolean; onClose: () => void }) 
         tone="danger"
         icon={<RotateCcw size={22} />}
         title="Reset demo data?"
-        body="Activities, swaps and new accounts go back to the starting demo household."
+        body="Activities, swaps, bills and new accounts go back to the starting demo household."
         confirmLabel="Reset"
         onConfirm={() => {
           s.resetDemo();
@@ -159,6 +158,7 @@ export function AppLayout() {
   const [soon, setSoon] = useState<string | null>(null);
   const showTabs = TAB_ROUTES.includes(pathname);
   const inActivities = pathname.startsWith('/activit') || pathname.startsWith('/swap');
+  const inBills = pathname.startsWith('/bills');
 
   return (
     <div className="md:flex">
@@ -174,6 +174,7 @@ export function AppLayout() {
         <nav className="mt-8 space-y-1" aria-label="Main">
           <SideLink to="/" icon={House} active={pathname === '/'}>Home</SideLink>
           <SideLink to="/activities" icon={ListChecks} active={inActivities}>Activities</SideLink>
+          <SideLink to="/bills" icon={PieChart} active={inBills}>Split bills</SideLink>
           <SideLink to="/inbox" icon={Bell} active={pathname === '/inbox'} badge={unread}>Notifications</SideLink>
         </nav>
         <p className="mt-8 mb-1 px-3 text-xs font-extrabold uppercase tracking-wider text-ink-3">Coming soon</p>
@@ -208,6 +209,7 @@ export function AppLayout() {
         <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 flex h-[4.5rem] border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
           <TabLink to="/" icon={House} active={pathname === '/'} label="Home" />
           <TabLink to="/activities" icon={ListChecks} active={pathname === '/activities'} label="Activities" />
+          <TabLink to="/bills" icon={PieChart} active={pathname === '/bills'} label="Bills" />
           <TabLink to="/inbox" icon={Bell} active={pathname === '/inbox'} label="Alerts" badge={unread} />
           <button type="button" onClick={() => setAccount(true)} className="flex flex-1 flex-col items-center justify-center gap-0.5 text-xs font-bold text-ink-3">
             <Avatar user={me} size="xs" />
@@ -218,7 +220,7 @@ export function AppLayout() {
 
       <AccountMenu open={account} onClose={() => setAccount(false)} />
       <Sheet open={!!soon} onClose={() => setSoon(null)} title={`${soon} is coming soon`}>
-        <p className="text-[16px] text-ink-2">This prototype focuses on household activities and chore swaps. Bills, orders and payments come in a later version.</p>
+        <p className="text-[16px] text-ink-2">This prototype covers household activities, chore swaps and split bills. Shared orders and in-app payments come in a later version.</p>
         <Button className="mt-5" onClick={() => setSoon(null)}>Got it</Button>
       </Sheet>
     </div>

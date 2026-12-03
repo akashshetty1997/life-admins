@@ -20,6 +20,13 @@ function RequireUser({ children }: { children: ReactNode }) {
   return useMe() ? children : <Navigate to="/login" replace />;
 }
 
+/** Someone who hasn't set up their household yet (e.g. Ratan, or a new sign-up) goes to setup first,
+ *  however they arrive: logging in, Switch account, or a direct link. */
+function RequireOnboarded({ children }: { children: ReactNode }) {
+  const onboarded = useApp((s) => !!s.currentUserId && !!s.onboarded[s.currentUserId]);
+  return onboarded ? children : <Navigate to="/setup" replace />;
+}
+
 /** Shows a push-style notification the first time the signed-in user has something new. */
 function NotificationWatcher() {
   const s = useApp();
@@ -63,7 +70,7 @@ export default function App() {
         <Route path="/components" element={<StyleGuide />} />
         <Route element={<RequireUser><Outlet /></RequireUser>}>
           <Route path="/setup" element={<HouseholdSetup />} />
-          <Route element={<AppLayout />}>
+          <Route element={<RequireOnboarded><AppLayout /></RequireOnboarded>}>
             <Route path="/" element={<Home />} />
             <Route path="/inbox" element={<Inbox />} />
             <Route path="/activities" element={<Activities />} />

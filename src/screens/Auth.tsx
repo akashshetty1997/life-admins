@@ -1,10 +1,9 @@
 import { ChevronLeft, Eye, EyeOff, Mail } from 'lucide-react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
-import { Avatar, Logo, StatusHero } from '../components/Basics';
+import { Logo, StatusHero } from '../components/Basics';
 import { Button } from '../components/Button';
 import { FieldError, TextField } from '../components/Field';
-import { DEMO_PASSWORD } from '../data/seed';
 import { EMAIL_RE, useApp } from '../store/app';
 
 function PasswordToggle({ shown, onToggle }: { shown: boolean; onToggle: () => void }) {
@@ -36,7 +35,6 @@ function AuthShell({ children, footer, back }: { children: ReactNode; footer?: R
 export function Login() {
   const [alreadyIn] = useState(() => !!useApp.getState().currentUserId);
   const login = useApp((s) => s.login);
-  const users = useApp((s) => s.users).slice(0, 3);
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -96,24 +94,6 @@ export function Login() {
             <Link to="/forgot" className="inline-block py-2 font-semibold underline decoration-2 underline-offset-4 hover:text-primary">
               Forgot password?
             </Link>
-          </div>
-        </div>
-
-        <div className="mt-6 rounded-2xl bg-subtle p-4">
-          <p className="text-sm font-extrabold">Prototype accounts</p>
-          <p className="text-sm text-ink-2">Tap one to fill it in. Password: {DEMO_PASSWORD}</p>
-          <div className="mt-3 flex gap-2">
-            {users.map((u) => (
-              <button
-                key={u.id}
-                type="button"
-                onClick={() => { setEmail(u.email); setPassword(DEMO_PASSWORD); setError(null); }}
-                className="flex flex-1 flex-col items-center gap-1 rounded-xl bg-surface py-2 text-sm font-bold hover:ring-2 hover:ring-ink"
-              >
-                <Avatar user={u} size="sm" />
-                {u.name}
-              </button>
-            ))}
           </div>
         </div>
       </form>

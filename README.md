@@ -12,7 +12,7 @@ npm run dev      # http://localhost:5173
 npm run build    # type-check + production build in dist/
 ```
 
-Demo accounts: `ratan@apt3b.com`, `akash@apt3b.com`, `skandhan@apt3b.com`, password `lifeadmins`.
+Demo accounts (type them on the login screen; they aren't shown in the app): `ratan@apt3b.com`, `akash@apt3b.com`, `skandhan@apt3b.com`, password `lifeadmins`.
 The demo household is generated around today's date: Ratan sweeps the kitchen today, Akash has the bathroom tomorrow, Skandhan has trash the day after. It also has three shared bills (Internet, Electricity, Groceries) and one payment, so Ratan starts out owing $18.34.
 
 ## Where things are

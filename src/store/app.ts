@@ -12,7 +12,27 @@ const uid = () => Math.random().toString(36).slice(2, 10);
 const COLORS: AvatarColor[] = ['rose', 'teal', 'lime', 'amber', 'sky', 'violet'];
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/** A household's own data. The open household's copy lives in the top-level fields below. */
+export interface Household {
+  id: string;
+  name: string;
+  code: string;
+  invites: Invite[];
+  activities: Activity[];
+  overrides: Record<string, Override>;
+  requests: SwapRequest[];
+  bills: Bill[];
+  payments: Payment[];
+}
+
 interface Data {
+  /** Every account in every household (used to log in). */
+  accounts: User[];
+  /** Other households, saved while they aren't open. */
+  households: Record<string, Household>;
+  householdId: string | null;
+  householdCode: string;
+  /** Members of the open household. */
   users: User[];
   householdName: string;
   invites: Invite[];
@@ -34,6 +54,8 @@ interface Actions {
   logout(): void;
   switchUser(id: string): void;
   setHouseholdName(name: string): void;
+  createHousehold(name: string): string | null;
+  joinHousehold(code: string): string | null;
   addInvite(contact: string): string | null;
   removeInvite(id: string): void;
   finishOnboarding(): void;
@@ -70,8 +92,13 @@ export type AppState = Data & Actions;
 const realToday = () => toISO(new Date());
 
 function initialData(today: ISODate): Data {
+  const accounts = seedUsers.map((u) => ({ ...u }));
   return {
-    users: seedUsers.map((u) => ({ ...u })),
+    accounts,
+    households: {},
+    householdId: 'apt3b',
+    householdCode: 'APT3B8',
+    users: accounts,
     householdName: 'Apt 3B',
     invites: [],
     currentUserId: null,
@@ -86,6 +113,42 @@ function initialData(today: ISODate): Data {
     bannersShown: {},
   };
 }
+
+/** Every household, with the open one's latest data written back. */
+function allHouseholds(s: Data): Record<string, Household> {
+  if (!s.householdId) return s.households;
+  const { invites, activities, overrides, requests, bills, payments } = s;
+  return { ...s.households, [s.householdId]: { id: s.householdId, name: s.householdName, code: s.householdCode, invites, activities, overrides, requests, bills, payments } };
+}
+
+/** Make a household the open one: its data becomes the app's working data. */
+function openHousehold(households: Record<string, Household>, accounts: User[], id: string): Partial<Data> {
+  const { name, code, ...h } = households[id];
+  return {
+    households,
+    householdId: id,
+    householdName: name,
+    householdCode: code,
+    users: accounts.filter((a) => a.householdId === id),
+    invites: h.invites,
+    activities: h.activities,
+    overrides: h.overrides,
+    requests: h.requests,
+    bills: h.bills,
+    payments: h.payments,
+  };
+}
+
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function newCode(households: Record<string, Household>) {
+  const used = new Set(Object.values(households).map((h) => h.code));
+  for (;;) {
+    const c = Array.from({ length: 6 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
+    if (!used.has(c)) return c;
+  }
+}
+
+const dropInvite = (h: Household, email: string): Household => ({ ...h, invites: h.invites.filter((i) => i.contact.toLowerCase() !== email) });
 
 /** Trim text, keep only selected people (in household order) and recompute even splits so cents always add up. */
 function cleanBill(d: BillDraft, users: User[]): BillDraft {
@@ -123,36 +186,75 @@ export const useApp = create<AppState>()(
         if (!e && !password) return 'Enter your email and password.';
         if (!e) return 'Enter your email.';
         if (!password) return 'Enter your password.';
-        const u = get().users.find((x) => x.email === e);
+        const s = get();
+        const u = s.accounts.find((x) => x.email === e);
         if (!u) return "We couldn't find an account with that email.";
         if (u.password !== password) return "That password isn't right. Try again.";
-        set({ currentUserId: u.id });
+        const open = u.householdId && u.householdId !== s.householdId ? openHousehold(allHouseholds(s), s.accounts, u.householdId) : {};
+        set({ ...open, currentUserId: u.id });
         return null;
       },
 
       signUp(name, email, password) {
         const s = get();
         const e = email.trim().toLowerCase();
-        if (s.users.some((u) => u.email === e)) return 'An account with this email already exists. Log in instead.';
+        if (s.accounts.some((u) => u.email === e)) return 'An account with this email already exists. Log in instead.';
+        // Someone invited this email: they join that household straight away.
+        const all = allHouseholds(s);
+        const invitedTo = Object.values(all).find((h) => h.invites.some((i) => i.contact.toLowerCase() === e));
         const user: User = {
           id: `${name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${uid().slice(0, 4)}`,
           name: name.trim(),
           email: e,
           password,
-          color: COLORS[s.users.length % COLORS.length],
+          color: COLORS[s.accounts.length % COLORS.length],
+          householdId: invitedTo?.id,
         };
-        set({
-          users: [...s.users, user],
-          invites: s.invites.filter((i) => i.contact.toLowerCase() !== e),
-          currentUserId: user.id,
-          onboarded: { ...s.onboarded, [user.id]: false },
-        });
+        const accounts = [...s.accounts, user];
+        if (invitedTo) {
+          set({
+            accounts,
+            ...openHousehold({ ...all, [invitedTo.id]: dropInvite(invitedTo, e) }, accounts, invitedTo.id),
+            currentUserId: user.id,
+            onboarded: { ...s.onboarded, [user.id]: true },
+          });
+        } else {
+          set({ accounts, currentUserId: user.id, onboarded: { ...s.onboarded, [user.id]: false } });
+        }
         return null;
       },
 
       logout: () => set({ currentUserId: null }),
       switchUser: (id) => set({ currentUserId: id }),
       setHouseholdName: (name) => set({ householdName: name.trim() }),
+
+      createHousehold(name) {
+        const s = get();
+        const n = name.trim();
+        if (!n) return 'Give your household a name, like “Apt 3B”.';
+        if (n.length > 30) return 'Keep the name under 30 characters.';
+        const me = s.currentUserId;
+        const all = allHouseholds(s);
+        const id = `h-${uid()}`;
+        const accounts = s.accounts.map((a) => (a.id === me ? { ...a, householdId: id } : a));
+        const fresh: Household = { id, name: n, code: newCode(all), invites: [], activities: [], overrides: {}, requests: [], bills: [], payments: [] };
+        set({ accounts, ...openHousehold({ ...all, [id]: fresh }, accounts, id) });
+        return null;
+      },
+
+      joinHousehold(code) {
+        const s = get();
+        const c = code.toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (!c) return 'Enter the code your roommate shared.';
+        const all = allHouseholds(s);
+        const h = Object.values(all).find((x) => x.code === c);
+        if (!h) return 'No household has that code. Check it with your roommate.';
+        const me = s.accounts.find((a) => a.id === s.currentUserId);
+        if (!me) return 'Log in first.';
+        const accounts = s.accounts.map((a) => (a.id === me.id ? { ...a, householdId: h.id } : a));
+        set({ accounts, ...openHousehold({ ...all, [h.id]: dropInvite(h, me.email) }, accounts, h.id), onboarded: { ...s.onboarded, [me.id]: true } });
+        return null;
+      },
 
       addInvite(contact) {
         const s = get();
@@ -464,8 +566,8 @@ export const useApp = create<AppState>()(
       },
     }),
     {
-      name: 'life-admins-v2',
-      version: 2,
+      name: 'life-admins-v3',
+      version: 3,
       // `today` always comes from the real clock, never from storage.
       partialize: ({ today: _today, ...rest }) => rest,
     },
@@ -473,5 +575,5 @@ export const useApp = create<AppState>()(
 );
 
 export function useMe() {
-  return useApp((s) => s.users.find((u) => u.id === s.currentUserId) ?? null);
+  return useApp((s) => s.accounts.find((u) => u.id === s.currentUserId) ?? null);
 }

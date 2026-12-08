@@ -15,6 +15,8 @@ npm run build    # type-check + production build in dist/
 Demo accounts (type them on the login screen; they aren't shown in the app): `ratan@apt3b.com`, `akash@apt3b.com`, `skandhan@apt3b.com`, password `lifeadmins`.
 The demo household is generated around today's date: Ratan sweeps the kitchen today, Akash has the bathroom tomorrow, Skandhan has trash the day after. It also has three shared bills (Internet, Electricity, Groceries) and one payment, so Ratan starts out owing $18.34.
 
+New accounts can start their own household or join one. After sign-up you pick **Create a household** (you get a 6-letter code, shown on the Household page) or **Join with a code**. The demo household's code is `APT3B8`. Someone invited by email joins that household as soon as they sign up with that email. Each household has its own chores, swaps and bills. Everything is still stored in one browser, so test roommates in the same browser with Switch account or Log out.
+
 ## Where things are
 
 | Path | What |

@@ -6,9 +6,9 @@ import type { Activity, Bill, ISODate, Payment, User } from '../types';
 export const DEMO_PASSWORD = 'lifeadmins';
 
 export const seedUsers: User[] = [
-  { id: 'ratan', name: 'Ratan', email: 'ratan@apt3b.com', password: DEMO_PASSWORD, color: 'amber' },
-  { id: 'akash', name: 'Akash', email: 'akash@apt3b.com', password: DEMO_PASSWORD, color: 'sky' },
-  { id: 'skandhan', name: 'Skandhan', email: 'skandhan@apt3b.com', password: DEMO_PASSWORD, color: 'violet' },
+  { id: 'ratan', name: 'Ratan', email: 'ratan@apt3b.com', password: DEMO_PASSWORD, color: 'amber', householdId: 'apt3b' },
+  { id: 'akash', name: 'Akash', email: 'akash@apt3b.com', password: DEMO_PASSWORD, color: 'sky', householdId: 'apt3b' },
+  { id: 'skandhan', name: 'Skandhan', email: 'skandhan@apt3b.com', password: DEMO_PASSWORD, color: 'violet', householdId: 'apt3b' },
 ];
 
 /**

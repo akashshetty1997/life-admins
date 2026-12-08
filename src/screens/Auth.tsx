@@ -5,6 +5,7 @@ import { Logo, StatusHero } from '../components/Basics';
 import { Button } from '../components/Button';
 import { FieldError, TextField } from '../components/Field';
 import { EMAIL_RE, useApp } from '../store/app';
+import { useUI } from '../store/ui';
 
 function PasswordToggle({ shown, onToggle }: { shown: boolean; onToggle: () => void }) {
   return (
@@ -103,6 +104,7 @@ export function Login() {
 
 export function SignUp() {
   const signUp = useApp((s) => s.signUp);
+  const toast = useUI((u) => u.toast);
   const navigate = useNavigate();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -124,14 +126,19 @@ export function SignUp() {
     if (errors.name || errors.email || errors.password) return;
     const err = signUp(name, email, password);
     if (err) return setServerError(err);
-    navigate('/setup', { replace: true });
+    const s = useApp.getState();
+    if (s.householdId && s.onboarded[s.currentUserId!]) {
+      // They were invited, so they're already in that household.
+      toast({ message: `You joined ${s.householdName}` });
+      navigate('/', { replace: true });
+    } else navigate('/setup', { replace: true });
   };
 
   return (
     <AuthShell back="/login">
       <h1 className="text-[28px] font-extrabold">Create an account</h1>
       <form onSubmit={submit} noValidate className="mt-2 space-y-4">
-        <p className="text-[16px] text-ink-2">You'll set up your household and invite roommates next.</p>
+        <p className="text-[16px] text-ink-2">Next you'll create a household or join your roommates' one.</p>
         <TextField label="Your name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} error={show('name')} />
         <TextField label="Email" type="email" autoComplete="email" value={email} onChange={(e) => { setEmail(e.target.value); setServerError(null); }} error={show('email') ?? serverError} />
         <TextField

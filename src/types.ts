@@ -9,6 +9,8 @@ export interface User {
   email: string;
   password: string;
   color: AvatarColor;
+  /** The household this account belongs to; empty until they create or join one. */
+  householdId?: string;
 }
 
 export interface Invite {

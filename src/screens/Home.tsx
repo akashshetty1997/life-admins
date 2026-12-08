@@ -50,7 +50,7 @@ export default function Home() {
       <header className="pt-8 md:pt-10">
         <h1 className="text-[32px] font-extrabold leading-tight md:text-[40px]">Hi {me.name}</h1>
         <p className="text-[16px] text-ink-2">
-          {s.householdName}, {s.users.length} roommates
+          {s.householdName}, {s.users.length} roommate{s.users.length === 1 ? '' : 's'}
         </p>
       </header>
 

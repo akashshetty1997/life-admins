@@ -31,15 +31,17 @@ function billNotices(s: NoticeSlice, me: string, now: number): Notice[] {
     const unread = !b.seenBy.includes(me);
     if (!unread && now - at > RECENT_MS) continue;
     const back = b.amount - (b.shares[me] ?? 0);
+    // If I still owe the payer, the alert opens settle-up straight away so I can pay from it.
+    const canPay = b.paidBy !== me && pairBalance(s, me, b.paidBy) < 0;
     out.push({
       id: `bill:${b.id}:${at}`,
-      href: `/bills/${b.id}`,
+      href: canPay ? `/bills?settle=${b.paidBy}&bill=${b.id}` : `/bills/${b.id}`,
       group: unread ? 'update' : 'earlier',
       other: by,
       unread,
       at,
       title: `${name(by)} ${b.updatedAt ? 'updated' : 'added'} ${b.title}`,
-      body: b.paidBy === me ? `You paid ${money(b.amount)}. You get back ${money(back)}.` : `You owe ${name(b.paidBy)} ${money(b.shares[me] ?? 0)}.`,
+      body: b.paidBy === me ? `You paid ${money(b.amount)}. You get back ${money(back)}.` : `You owe ${name(b.paidBy)} ${money(b.shares[me] ?? 0)}.${canPay ? ' Tap to settle up.' : ''}`,
     });
   }
 

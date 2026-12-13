@@ -6,7 +6,7 @@ import { InlineNotice, Quote, SectionTitle, Tag } from '../components/Basics';
 import { Button } from '../components/Button';
 import { ConfirmDialog } from '../components/Overlays';
 import { Screen, TopBar } from '../components/Screen';
-import { money, myEffect } from '../lib/bills';
+import { money, myEffect, pairBalance } from '../lib/bills';
 import { shortDate, timeAgo } from '../lib/dates';
 import { nameOf as nameOfIn } from '../lib/swaps';
 import { useApp, useMe } from '../store/app';
@@ -65,6 +65,9 @@ export default function BillDetail() {
           <p className="mt-1 text-[15px] text-ink-2">
             Paid by {bill.paidBy === me.id ? 'you' : payer} on {shortDate(bill.date)}
           </p>
+          {bill.updatedAt && bill.updatedBy && (
+            <p className="text-[15px] text-ink-2">Last edited by {you(bill.updatedBy).replace('You', 'you')} {timeAgo(bill.updatedAt).toLowerCase()}</p>
+          )}
           <div className="mt-2 flex flex-wrap gap-1.5">
             <Tag>{bill.mode === 'equal' ? 'Split equally' : 'Exact amounts'}</Tag>
             <Tag>{ids.length} people</Tag>
@@ -89,13 +92,21 @@ export default function BillDetail() {
         {ids.map((uid, i) => {
           const share = bill.shares[uid];
           const isPayer = uid === bill.paidBy;
+          // Balances are per pair, not per bill: "settled" means they're all square with the payer now.
+          const settled = !isPayer && pairBalance(s, bill.paidBy, uid) <= 0;
+          const toPayer = bill.paidBy === me.id ? 'you' : payer;
           return (
             <PersonRow
               key={uid}
               user={s.users.find((u) => u.id === uid)}
               title={uid === me.id ? `${nameOf(uid)} (you)` : nameOf(uid)}
-              subtitle={isPayer ? `Paid ${money(bill.amount)} · own share` : `${uid === me.id ? 'Owe' : 'Owes'} ${bill.paidBy === me.id ? 'you' : payer}`}
-              right={<span className="text-[17px] font-extrabold text-ink tabular-nums">{money(share)}</span>}
+              subtitle={isPayer ? `Paid ${money(bill.amount)} · own share` : settled ? undefined : `${uid === me.id ? 'Owe' : 'Owes'} ${toPayer}`}
+              right={
+                <span className="flex items-center gap-2">
+                  {settled && <Tag tone="primary">Settled</Tag>}
+                  <span className="text-[17px] font-extrabold text-ink tabular-nums">{money(share)}</span>
+                </span>
+              }
               divider={i < ids.length - 1}
             />
           );
@@ -113,8 +124,7 @@ export default function BillDetail() {
       )}
 
       <p className="mt-6 text-sm text-ink-3">
-        Added by {you(bill.createdBy).replace('You', 'you')} {timeAgo(bill.createdAt).toLowerCase()}
-        {bill.updatedAt && bill.updatedBy && `. Edited by ${you(bill.updatedBy).replace('You', 'you')} ${timeAgo(bill.updatedAt).toLowerCase()}`}.
+        Added by {you(bill.createdBy).replace('You', 'you')} {timeAgo(bill.createdAt).toLowerCase()}.
       </p>
 
       <ConfirmDialog

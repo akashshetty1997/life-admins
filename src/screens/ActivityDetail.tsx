@@ -140,19 +140,31 @@ export default function ActivityDetail() {
         )}
       </div>
 
-      {occ.activity.steps.length > 0 && (
-        <div className="mt-4">
-          {occ.activity.steps.map((step, i) => (
-            <Checkbox
-              key={i}
-              label={step}
-              checked={occ.checked.includes(i)}
-              disabled={!mineHere || future || occ.done}
-              onChange={() => s.toggleStep(occ.key, i)}
-            />
-          ))}
-        </div>
-      )}
+      {occ.activity.steps.length > 0 &&
+        (mineHere && !future || occ.done ? (
+          <div className="mt-4">
+            {occ.activity.steps.map((step, i) => (
+              <Checkbox
+                key={i}
+                label={step}
+                checked={occ.checked.includes(i)}
+                disabled={!mineHere || occ.done}
+                onChange={() => s.toggleStep(occ.key, i)}
+              />
+            ))}
+          </div>
+        ) : (
+          // Can't tick these yet, so show plain steps instead of greyed-out checkboxes that look broken.
+          <div className="mt-4">
+            <SectionTitle>Steps</SectionTitle>
+            <ol className="list-decimal space-y-1.5 pl-6 text-[16px]">
+              {occ.activity.steps.map((step, i) => <li key={i}>{step}</li>)}
+            </ol>
+            <p className="mt-2 text-sm text-ink-2">
+              {mineHere ? `You can tick these off on ${shortDate(occ.date)}.` : `${owner?.name} ticks these off on the day.`}
+            </p>
+          </div>
+        ))}
 
       <SectionTitle>Up next</SectionTitle>
       {upNext.map((o) => {
@@ -164,7 +176,6 @@ export default function ActivityDetail() {
             title={o.assignee === me.id ? 'You' : u?.name}
             subtitle={o.via ? viaText(o, me.id, nameOf) : undefined}
             right={shortDate(o.date)}
-            onClick={() => navigate(`/activity/${o.activity.id}/${o.date}`)}
           />
         );
       })}

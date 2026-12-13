@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Check, Clock, Hourglass, Info, X } from 'lucide-react';
+import { ArrowLeftRight, Check, Clock, Info, Send, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { PersonRow } from '../components/Activity';
@@ -73,7 +73,7 @@ function RequesterView({ r }: { r: SwapRequest }) {
           </>
         }
       >
-        <StatusHero icon={<Hourglass size={38} />} title={`Waiting for ${toName}`} subtitle={`Sent ${timeAgo(r.createdAt).toLowerCase()}`} />
+        <StatusHero icon={<Send size={36} />} title={`Waiting for ${toName}`} subtitle={`Sent ${timeAgo(r.createdAt).toLowerCase()}`} />
         <div className="mt-5 space-y-3">
           <SummaryBox rows={rows} />
           {r.note && <Quote by="Your note">{r.note}</Quote>}

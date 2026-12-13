@@ -200,7 +200,8 @@ export function AppLayout() {
         </button>
       </aside>
 
-      <div className={cx('min-w-0 flex-1', showTabs ? '[--tabbar-h:4.5rem] md:[--tabbar-h:0px]' : '[--tabbar-h:0px]')}>
+      {/* pb reserves room for the fixed tab bar so the last rows and the action bar aren't hidden under it */}
+      <div className={cx('min-w-0 flex-1 pb-[var(--tabbar-h)]', showTabs ? '[--tabbar-h:4.5rem] md:[--tabbar-h:0px]' : '[--tabbar-h:0px]')}>
         <Outlet context={{ openComingSoon: setSoon, openAccount: () => setAccount(true) } satisfies LayoutContext} />
       </div>
 

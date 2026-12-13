@@ -5,7 +5,7 @@ import { Avatar, Chip, InlineNotice } from '../components/Basics';
 import { Button } from '../components/Button';
 import { FieldError, MoneyInput, TextArea, TextField } from '../components/Field';
 import { ConfirmDialog } from '../components/Overlays';
-import { Screen, TopBar, useGoBack } from '../components/Screen';
+import { FooterHint, Screen, TopBar, useGoBack } from '../components/Screen';
 import { billErrors, money, parseMoney, splitEqual, sumShares, toInput } from '../lib/bills';
 import { cx } from '../lib/cx';
 import { joinNames } from '../lib/schedule';
@@ -82,6 +82,8 @@ export default function BillForm() {
   const remaining = amount - sumShares(shares);
   // The "left to assign" line under the split already says this, so don't repeat it as an error.
   const sumError = f.mode === 'exact' && !!errors.shares && /to assign|more than the bill/.test(errors.shares);
+  // Exact amounts that don't add up can't be saved, so the Save button is off until they do (the hint says why).
+  const unbalanced = f.mode === 'exact' && amount > 0 && ordered.length > 0 && remaining !== 0;
   const base = ordered.length ? Math.floor(amount / ordered.length) : 0;
   const paysMore = f.mode === 'equal' ? ordered.filter((uid) => shares[uid] > base) : [];
 
@@ -119,7 +121,8 @@ export default function BillForm() {
       top={<TopBar title={existing ? 'Edit bill' : 'New bill'} onBack={back} />}
       footer={
         <>
-          <Button onClick={save} icon={existing ? undefined : <Plus size={20} strokeWidth={2.6} />}>
+          {unbalanced && <FooterHint>Amounts need to add up to {money(amount)} before you can save.</FooterHint>}
+          <Button onClick={save} disabled={unbalanced} icon={existing ? undefined : <Plus size={20} strokeWidth={2.6} />}>
             {existing ? 'Save changes' : 'Save bill'}
           </Button>
           {existing && (

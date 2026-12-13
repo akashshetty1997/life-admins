@@ -1,6 +1,6 @@
 import { CircleCheck, Plus, Receipt } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { PersonRow } from '../components/Activity';
 import { Avatar, EmptyState, SectionTitle } from '../components/Basics';
 import { BillRow, PaymentRow, PaymentSheet, SettleSheet } from '../components/Bills';
@@ -21,6 +21,19 @@ export default function Bills() {
   const [settleWith, setSettleWith] = useState<User | null>(null);
   const [payment, setPayment] = useState<Payment | null>(null);
   const markPaymentsSeen = useApp((x) => x.markPaymentsSeen);
+
+  // A "you owe" alert links here with ?settle=<payer>&bill=<id>: mark that bill seen and open settle-up.
+  const [params, setParams] = useSearchParams();
+  const markBillSeen = useApp((x) => x.markBillSeen);
+  useEffect(() => {
+    const who = params.get('settle');
+    const billId = params.get('bill');
+    if (!who && !billId) return;
+    if (billId) markBillSeen(billId);
+    const u = s.users.find((x) => x.id === who);
+    if (u && pairBalance(s, me.id, u.id) < 0) setSettleWith(u);
+    setParams({}, { replace: true });
+  }, [params, setParams, markBillSeen, s, me.id]);
 
   // Opening Bills counts as having seen any payments roommates recorded with you.
   useEffect(() => {

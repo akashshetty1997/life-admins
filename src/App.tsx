@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
-import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router';
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router';
 import { AppLayout } from './components/Layout';
 import { TopStack } from './components/Overlays';
 import { noticesFor } from './lib/notices';
@@ -49,6 +49,15 @@ function NotificationWatcher() {
   return null;
 }
 
+/** New page starts at the top; otherwise it opens scrolled and content sits under the top bar on small phones. */
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
+}
+
 /** Keep "today" in sync with the real clock (e.g. a tab left open past midnight). */
 function useClock() {
   useEffect(() => {
@@ -90,6 +99,7 @@ export default function App() {
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      <ScrollToTop />
       <NotificationWatcher />
       <TopStack />
     </BrowserRouter>
